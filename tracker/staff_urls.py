@@ -10,6 +10,18 @@ urlpatterns = [
     path("report/", staff_views.staff_report, name="staff_report"),
     path("users/", staff_views.staff_users, name="staff_users"),
     path("users/create/", staff_views.staff_user_create, name="staff_user_create"),
+    path("users/<int:pk>/edit/", staff_views.staff_user_edit, name="staff_user_edit"),
+    path(
+        "users/<int:pk>/password/",
+        staff_views.staff_user_password,
+        name="staff_user_password",
+    ),
+    path(
+        "users/<int:pk>/toggle-active/",
+        staff_views.staff_user_toggle_active,
+        name="staff_user_toggle_active",
+    ),
+    path("users/<int:pk>/delete/", staff_views.staff_user_delete, name="staff_user_delete"),
     path("download/", staff_views.staff_download, name="staff_download"),
     path(
         "download/everything/",

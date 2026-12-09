@@ -5,11 +5,11 @@
 {% block recruitment_content %}
 <div class="gs-header">
   <div>
-    <h1>🎓 {{ enquiry.child_name }} — Complete Student Record</h1>
+    <h1>{{ enquiry.child_name }} — Complete Student Record</h1>
     <div class="gs-subtitle">Reference: {{ enquiry.reference }} • Current Status: <strong>{{ enquiry.get_status_display }}</strong></div>
   </div>
   <div style="display:flex; gap:0.5rem;">
-    <a href="{% url 'recruitment:download_report_docx' enquiry.id %}" class="gs-btn gs-btn-primary">⬇️ Download Report (.DOCX)</a>
+    <a href="{% url 'recruitment:download_report_docx' enquiry.id %}" class="gs-btn gs-btn-primary">Download Report (.DOCX)</a>
   </div>
 </div>
 

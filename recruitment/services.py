@@ -279,22 +279,41 @@ def format_job_ad_message(job_ad, subjects_queryset=None):
         enquiry.class_schedule
     )
 
+    # The parent form saves a readable summary such as
+    # "Monday, Wednesday at 4:00 PM (WAT)". Prefer it when it exists.
+    proposed = (getattr(enquiry, "proposed_classes", "") or "").strip()
+    if (
+        proposed
+        and isinstance(enquiry.class_schedule, dict)
+        and enquiry.class_schedule
+    ):
+        schedule_text = proposed
+
     family = enquiry.family
     country = getattr(family, "country", None) or "International"
 
     apply_link = generate_salted_apply_url(job_ad.id)
 
-    return (
-        "NEW JOB ALERT\n"
-        f"Reference: {job_ad.ref_code}\n\n"
-        f"Online Tutor Opportunity - {country}\n"
-        f"Student: {enquiry.child_name}\n"
-        f"Lessons: {days_count} day(s) per week\n"
-        f"Schedule: {schedule_text}\n"
-        f"Subjects: {subject_names}\n\n"
-        "Interested tutors can apply using the link below:\n"
-        f"{apply_link}"
-    )
+    # The child's name is left out on purpose: the ad goes to a group.
+    lines = [
+        "NEW JOB ALERT",
+        f"Reference: {job_ad.ref_code}",
+        "",
+        f"Online Tutor Opportunity - {country}",
+        f"Class: {enquiry.school_year}" if enquiry.school_year else "",
+        f"Subjects: {subject_names}",
+    ]
+    if days_count:
+        lines.append(f"Lessons: {days_count} day(s) per week")
+    lines.append(f"Schedule: {schedule_text}")
+    if (enquiry.fee or "").strip():
+        lines.append(f"Fee: {enquiry.fee.strip()}")
+    lines += [
+        "",
+        "Interested tutors can apply using the link below:",
+        apply_link,
+    ]
+    return "\n".join(line for i, line in enumerate(lines) if line or (i and lines[i - 1] != ""))
 
 
 # =============================================================

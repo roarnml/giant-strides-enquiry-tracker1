@@ -5,7 +5,7 @@
 {% block recruitment_content %}
 <div class="gs-header">
   <div>
-    <h1>📄 Student Assessment Reports</h1>
+    <h1>Student Assessment Reports</h1>
     <div class="gs-subtitle">Compiled multi-subject tutor reports ready to export onto Giant Strides official letterhead (.docx) or email directly to parents.</div>
   </div>
 </div>
@@ -18,9 +18,9 @@
       <span style="color:#64748b; margin-left:0.5rem;">Ref: {{ ad.ref_code }} • Parent: {{ ad.enquiry.family.parent_name }} ({{ ad.enquiry.family.parent_email|default:"No email" }})</span>
     </div>
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-      <a href="{% url 'recruitment:student_full_detail' ad.enquiry.id %}" class="gs-btn gs-btn-outline">👁️ Full Journey</a>
-      <a href="{% url 'recruitment:download_report_docx' ad.enquiry.id %}" class="gs-btn gs-btn-primary">⬇️ Download Letterhead (.DOCX)</a>
-      <a href="{% url 'recruitment:email_report_docx' ad.enquiry.id %}" class="gs-btn gs-btn-success" onclick="return confirm('Send compiled Word report to {{ ad.enquiry.family.parent_email }}?')">✉️ Email to Parent</a>
+      <a href="{% url 'recruitment:student_full_detail' ad.enquiry.id %}" class="gs-btn gs-btn-outline">Full Journey</a>
+      <a href="{% url 'recruitment:download_report_docx' ad.enquiry.id %}" class="gs-btn gs-btn-primary">Download Letterhead (.DOCX)</a>
+      <a href="{% url 'recruitment:email_report_docx' ad.enquiry.id %}" class="gs-btn gs-btn-success" onclick="return confirm('Send compiled Word report to {{ ad.enquiry.family.parent_email }}?')">Email to Parent</a>
     </div>
   </div>
 
@@ -35,7 +35,7 @@
           <p style="margin:0.25rem 0; font-size:0.88rem;"><strong>Areas for Improvement:</strong> {{ app.report.areas_for_improvement }}</p>
           <p style="margin:0.25rem 0; font-size:0.88rem;"><strong>Recommendations:</strong> {{ app.report.recommendations }}</p>
         {% else %}
-          <span class="gs-tag gs-tag-open">⏳ Awaiting Tutor Report Submission</span>
+          <span class="gs-tag gs-tag-open">Awaiting Tutor Report Submission</span>
         {% endif %}
       </div>
       {% endif %}

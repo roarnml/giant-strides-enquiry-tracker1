@@ -8,7 +8,7 @@
 
 <div class="gs-header">
   <div>
-    <h1>👨‍🏫 Tutor Applications</h1>
+    <h1>Tutor Applications</h1>
     <div class="gs-subtitle">
       Review tutor applications, evaluate their experience, and approve suitable
       candidates for student assessments.
@@ -37,7 +37,7 @@
       </div>
 
       <div style="color:#64748b; font-size:0.85rem; margin-top:0.4rem;">
-        🌍 {{ ad.enquiry.family.country|default:"Online" }}
+        {{ ad.enquiry.family.country|default:"Online" }}
         <span style="margin:0 0.35rem;">•</span>
         {{ ad.applications.count }} application{{ ad.applications.count|pluralize }}
         <span style="margin:0 0.35rem;">•</span>
@@ -89,10 +89,10 @@
             <!-- Contact -->
             <td>
               <div style="white-space:nowrap;">
-                <span>📱 {{ app.whatsapp_number }}</span>
+                <span>{{ app.whatsapp_number }}</span>
               </div>
               <div style="font-size:0.8rem; color:#64748b; margin-top:0.25rem;">
-                ✉️ {{ app.email }}
+                {{ app.email }}
               </div>
             </td>
 
@@ -110,7 +110,7 @@
                      target="_blank"
                      rel="noopener noreferrer"
                      class="gs-btn gs-btn-outline">
-                    🎥 Demo
+                    Demo
                   </a>
                 {% endif %}
 
@@ -119,7 +119,7 @@
                      target="_blank"
                      rel="noopener noreferrer"
                      class="gs-btn gs-btn-outline">
-                    📄 CV
+                    CV
                   </a>
                 {% endif %}
               </div>
@@ -131,7 +131,7 @@
 
                 <div>
                   <span class="gs-tag gs-tag-filled">
-                    ✅ Approved
+                    Approved
                   </span>
                   <div style="font-size:0.78rem; color:#64748b; margin-top:0.35rem;">
                     {{ app.assessment_date|date:"M d, Y" }}
@@ -144,13 +144,13 @@
               {% elif app.subject not in unassigned %}
 
                 <span style="color:#64748b; font-size:0.82rem;">
-                  🔒 Position Filled
+                  Position Filled
                 </span>
 
               {% elif ad.status != "sent" %}
 
                 <span style="color:#92400e; font-size:0.82rem;">
-                  ⚠️ Advertisement Not Active
+                  Advertisement Not Active
                 </span>
 
               {% else %}
@@ -190,7 +190,7 @@
 
 <div class="gs-card">
   <div class="gs-card-body" style="text-align:center; padding:2.5rem 1rem;">
-    <div style="font-size:2rem; margin-bottom:0.75rem;">📭</div>
+    
     <strong style="display:block; color:#0f172a; margin-bottom:0.35rem;">
       No tutor applications yet
     </strong>

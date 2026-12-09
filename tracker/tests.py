@@ -431,7 +431,7 @@ class StaffAreaTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Create staff user")
         self.assertContains(response, "staff")
-        self.assertContains(response, "Administrator")
+        self.assertContains(response, "Owner")
 
     def test_superuser_can_create_staff_account_without_admin_privileges(self):
         self.client.force_login(self.admin)
@@ -459,6 +459,62 @@ class StaffAreaTests(TestCase):
             self.client.get(reverse("staff:staff_users")),
             "teammate@example.com",
         )
+
+    def test_owner_can_edit_role_disable_reset_and_delete_users(self):
+        User = get_user_model()
+        member = User.objects.create_user(
+            "member", "m@example.com", "Member-pass!234",
+            first_name="Mem", last_name="Ber", is_staff=True,
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse("staff:staff_user_edit", args=[member.pk]),
+            {"first_name": "Mem", "last_name": "Ber", "email": "m@example.com", "role": "owner"},
+        )
+        self.assertRedirects(response, reverse("staff:staff_users"))
+        member.refresh_from_db()
+        self.assertTrue(member.is_superuser)
+
+        self.client.post(
+            reverse("staff:staff_user_edit", args=[member.pk]),
+            {"first_name": "Mem", "last_name": "Ber", "email": "m@example.com", "role": "admin"},
+        )
+        member.refresh_from_db()
+        self.assertFalse(member.is_superuser)
+
+        self.client.post(reverse("staff:staff_user_password", args=[member.pk]),
+            {"new_password1": "Brand-new-pass!987", "new_password2": "Brand-new-pass!987"})
+        member.refresh_from_db()
+        self.assertTrue(member.check_password("Brand-new-pass!987"))
+
+        self.client.post(reverse("staff:staff_user_delete", args=[member.pk]))
+        self.assertTrue(User.objects.filter(pk=member.pk).exists())  # still active
+
+        self.client.post(reverse("staff:staff_user_toggle_active", args=[member.pk]))
+        member.refresh_from_db()
+        self.assertFalse(member.is_active)
+
+        self.client.post(reverse("staff:staff_user_delete", args=[member.pk]))
+        self.assertFalse(User.objects.filter(pk=member.pk).exists())
+
+    def test_owner_cannot_disable_delete_or_demote_the_last_owner(self):
+        self.client.force_login(self.admin)
+        self.client.post(reverse("staff:staff_user_toggle_active", args=[self.admin.pk]))
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+        response = self.client.post(
+            reverse("staff:staff_user_edit", args=[self.admin.pk]),
+            {"first_name": "A", "last_name": "B", "email": "a@example.com", "role": "admin"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_superuser)
+
+    def test_admin_role_cannot_use_user_actions(self):
+        self.client.force_login(self.staff)
+        for name in ("staff_user_edit", "staff_user_password", "staff_user_toggle_active", "staff_user_delete"):
+            self.assertEqual(self.client.get(reverse(f"staff:{name}", args=[self.staff.pk])).status_code, 403)
 
     def test_staff_can_sign_in_and_logout_only_with_post(self):
         response = self.client.post(
@@ -968,6 +1024,7 @@ class StaffAreaTests(TestCase):
             {
                 "stage_action": "book_assessment",
                 "assessment_date": "2026-11-14",
+                "fee": "5,000 once a week",
             },
         )
         self.assertRedirects(response, reverse("staff:staff_list"))
@@ -994,15 +1051,29 @@ class StaffAreaTests(TestCase):
             assessment_date="2026-11-15",
             assessment_time="10:00",
             tutor="Sarah",
+            fee="5,000 once a week",
         )
 
         self.assertRedirects(response, reverse("staff:staff_list") + "?status=all")
         enquiry.refresh_from_db()
         self.assertEqual(enquiry.status, "assessment_booked")
+        self.assertEqual(enquiry.fee, "5,000 once a week")
         self.assertEqual(enquiry.assessment_date.isoformat(), "2026-11-15")
         self.assertEqual(enquiry.assessment_time, time(10, 0))
         self.assertEqual(enquiry.tutor, "Sarah")
         self.assertGreater(enquiry.status_changed_at, original_timestamp)
+
+    def test_booking_assessment_requires_a_fee(self):
+        enquiry = self.create_enquiry("No Fee Child")
+        self.client.force_login(self.staff)
+        response = self.post_stage_action(
+            enquiry,
+            "book_assessment",
+            assessment_date="2026-11-15",
+        )
+        self.assertEqual(response.status_code, 200)
+        enquiry.refresh_from_db()
+        self.assertEqual(enquiry.status, "new")
 
     def test_assessment_booked_moves_to_assessed_and_sets_followup_if_empty(self):
         enquiry = self.create_enquiry(
@@ -1356,7 +1427,7 @@ class StaffAreaTests(TestCase):
         self.client.force_login(self.staff)
 
         report = self.client.get(reverse("staff:staff_report"))
-        self.assertContains(report, "Download everything")
+        self.assertContains(report, "Export all enquiries")
         response = self.client.get(reverse("staff:staff_download_everything"))
 
         self.assertEqual(

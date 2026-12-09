@@ -185,6 +185,11 @@ class Enquiry(models.Model):
     assessment_date = models.DateField(null=True, blank=True)
     assessment_time = models.TimeField(null=True, blank=True)
     tutor = models.CharField(max_length=150, blank=True)
+    fee = models.CharField(
+        max_length=120,
+        blank=True,
+        help_text="Fee shown to tutors in the job ad, e.g. 5,000 once a week",
+    )
     start_date = models.DateField(null=True, blank=True)
     not_proceeding_reason = models.CharField(max_length=200, blank=True)
     last_contacted = models.DateField(null=True, blank=True)

@@ -7,7 +7,7 @@
 
 <div class="gs-header">
     <div>
-        <h1>📢 Successfully Dispatched Ads</h1>
+        <h1>Successfully Dispatched Ads</h1>
 
         <div class="gs-subtitle">
             Only advertisements with a confirmed successful dispatch
@@ -18,6 +18,7 @@
 </div>
 
 <div class="gs-card">
+  <div class="gs-table-wrapper" style="border:none;border-radius:0;">
     <table class="gs-table">
         <thead>
             <tr>
@@ -56,15 +57,11 @@
                 <td>
                     {% with unassigned=ad.get_unassigned_subjects %}
                         {% for sub in ad.enquiry.subjects.all %}
-                            {% if sub in unassigned %}
-                                <span class="gs-tag gs-tag-open">
-                                    ⏳ {{ sub.name }} (Vacant)
-                                </span>
-                            {% else %}
-                                <span class="gs-tag gs-tag-filled">
-                                    ✅ {{ sub.name }} (Assigned)
-                                </span>
-                            {% endif %}
+                            <div class="gs-subject-line">
+                                <span class="gs-subject-dot {% if sub in unassigned %}vacant{% else %}assigned{% endif %}"></span>
+                                {{ sub.name }}
+                                <span class="gs-subject-state">{% if sub in unassigned %}Vacant{% else %}Assigned{% endif %}</span>
+                            </div>
                         {% endfor %}
                     {% endwith %}
                 </td>
@@ -88,7 +85,7 @@
                         </span>
                     {% else %}
                         <span class="gs-tag gs-tag-open">
-                            Armed (12h Window)
+                            Reminder due in 12h
                         </span>
                     {% endif %}
                 </td>
@@ -115,6 +112,7 @@
             {% endfor %}
         </tbody>
     </table>
+  </div>
 </div>
 
 {% endblock %}

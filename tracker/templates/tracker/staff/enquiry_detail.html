@@ -24,6 +24,7 @@
         <div class="detail-item"><dt class="detail-label">Assessment date</dt><dd class="detail-value">{{ enquiry.assessment_date|date:"j M Y"|default:"—" }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Assessment time</dt><dd class="detail-value">{{ enquiry.assessment_time|time:"H:i"|default:"—" }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Tutor</dt><dd class="detail-value">{{ enquiry.tutor|default:"—" }}</dd></div>
+        <div class="detail-item"><dt class="detail-label">Fee shown to tutors</dt><dd class="detail-value">{{ enquiry.fee|default:"—" }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Start date</dt><dd class="detail-value">{{ enquiry.start_date|date:"j M Y"|default:"—" }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Not proceeding reason</dt><dd class="detail-value">{{ enquiry.not_proceeding_reason|default:"—" }}</dd></div>
         <div class="detail-item">

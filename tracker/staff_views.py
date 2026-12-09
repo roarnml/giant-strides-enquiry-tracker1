@@ -7,7 +7,7 @@ from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import logout
@@ -34,7 +34,9 @@ from .staff_forms import (
     EnquiryTrackingForm,
     StageTransitionForm,
     StaffAuthenticationForm,
+    StaffPasswordResetForm,
     StaffUserCreationForm,
+    StaffUserEditForm,
 )
 
 
@@ -258,6 +260,7 @@ def _transition_enquiry(enquiry, form, user):
         enquiry.assessment_date = form.cleaned_data["assessment_date"]
         enquiry.assessment_time = form.cleaned_data.get("assessment_time")
         enquiry.tutor = form.cleaned_data.get("tutor") or ""
+        enquiry.fee = (form.cleaned_data.get("fee") or "").strip()
         new_status = "assessment_booked"
     elif action == "mark_assessed":
         today = timezone.localdate()
@@ -653,6 +656,7 @@ def staff_enquiry_panel(request, pk):
                     else ""
                 ),
                 "tutor": enquiry.tutor or "",
+                "fee": enquiry.fee or "",
                 "start_date": (
                     enquiry.start_date.isoformat() if enquiry.start_date else ""
                 ),
@@ -696,6 +700,8 @@ def staff_enquiry_panel(request, pk):
             enquiry.assessment_day = payload["assessment_day"].strip()
         if "proposed_classes" in payload and isinstance(payload["proposed_classes"], str):
             enquiry.proposed_classes = payload["proposed_classes"].strip()
+        if "fee" in payload and isinstance(payload["fee"], str):
+            enquiry.fee = payload["fee"].strip()[:120]
         if "notes" in payload and isinstance(payload["notes"], str):
             enquiry.notes = payload["notes"].strip()
         if "not_proceeding_reason" in payload and isinstance(payload["not_proceeding_reason"], str):
@@ -733,6 +739,17 @@ def staff_enquiry_panel(request, pk):
             if "country" in payload and isinstance(payload["country"], str):
                 family.country = payload["country"].strip()
             family.save()
+
+            requested_status = payload.get("status")
+            if (
+                requested_status == "assessment_booked"
+                and requested_status != enquiry.status
+                and not (enquiry.fee or "").strip()
+            ):
+                return JsonResponse(
+                    {"error": "Enter the fee tutors will see before booking the assessment."},
+                    status=400,
+                )
 
             enquiry.save()
 
@@ -1113,3 +1130,118 @@ def staff_user_create(request):
     else:
         return HttpResponseNotAllowed(["GET", "POST"])
     return render(request, "tracker/staff/user_create.html", {"form": form})
+
+
+def _owner_or_403(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+
+
+def _managed_user(pk):
+    return get_object_or_404(get_user_model(), pk=pk, is_staff=True)
+
+
+def _would_remove_last_owner(target):
+    """True if changing this owner would leave no active owner."""
+    if not (target.is_superuser and target.is_active):
+        return False
+    others = (
+        get_user_model()
+        .objects.filter(is_superuser=True, is_active=True, is_staff=True)
+        .exclude(pk=target.pk)
+    )
+    return not others.exists()
+
+
+@login_required(login_url=settings.LOGIN_URL)
+def staff_user_edit(request, pk):
+    _owner_or_403(request)
+    target = _managed_user(pk)
+    if request.method == "POST":
+        form = StaffUserEditForm(request.POST, instance=target)
+        if form.is_valid():
+            demoting = target.is_superuser and form.cleaned_data["role"] != "owner"
+            if demoting and _would_remove_last_owner(target):
+                form.add_error("role", "There must be at least one active owner.")
+            else:
+                user = form.save()
+                messages.success(request, f"Updated {user.get_full_name()}.")
+                return redirect("staff:staff_users")
+    elif request.method == "GET":
+        form = StaffUserEditForm(instance=target)
+    else:
+        return HttpResponseNotAllowed(["GET", "POST"])
+    return render(
+        request,
+        "tracker/staff/user_form.html",
+        {
+            "form": form,
+            "heading": f"Edit {target.username}",
+            "intro": "Update this person's details or change their role.",
+            "submit_label": "Save changes",
+        },
+    )
+
+
+@login_required(login_url=settings.LOGIN_URL)
+def staff_user_password(request, pk):
+    _owner_or_403(request)
+    target = _managed_user(pk)
+    if request.method == "POST":
+        form = StaffPasswordResetForm(target, request.POST)
+        if form.is_valid():
+            form.save()
+            if target.pk == request.user.pk:
+                update_session_auth_hash(request, target)
+            messages.success(request, f"Password changed for {target.get_full_name()}.")
+            return redirect("staff:staff_users")
+    elif request.method == "GET":
+        form = StaffPasswordResetForm(target)
+    else:
+        return HttpResponseNotAllowed(["GET", "POST"])
+    return render(
+        request,
+        "tracker/staff/user_form.html",
+        {
+            "form": form,
+            "heading": f"Reset password for {target.username}",
+            "intro": "Set a new password. Share it with them privately, and ask them to keep it to themselves.",
+            "submit_label": "Set password",
+            "full_width_fields": True,
+        },
+    )
+
+
+@login_required(login_url=settings.LOGIN_URL)
+def staff_user_toggle_active(request, pk):
+    _owner_or_403(request)
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    target = _managed_user(pk)
+    if target.pk == request.user.pk:
+        messages.error(request, "You cannot disable your own account.")
+    elif target.is_active and _would_remove_last_owner(target):
+        messages.error(request, "There must be at least one active owner.")
+    else:
+        target.is_active = not target.is_active
+        target.save(update_fields=["is_active"])
+        state = "enabled" if target.is_active else "disabled"
+        messages.success(request, f"{target.get_full_name()} was {state}.")
+    return redirect("staff:staff_users")
+
+
+@login_required(login_url=settings.LOGIN_URL)
+def staff_user_delete(request, pk):
+    _owner_or_403(request)
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    target = _managed_user(pk)
+    if target.pk == request.user.pk:
+        messages.error(request, "You cannot delete your own account.")
+    elif target.is_active:
+        messages.error(request, "Disable the account first, then delete it.")
+    else:
+        name = target.get_full_name() or target.username
+        target.delete()
+        messages.success(request, f"{name} was deleted.")
+    return redirect("staff:staff_users")

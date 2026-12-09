@@ -674,6 +674,13 @@ STORAGES = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        # The hashed "manifest" storage needs collectstatic to have run,
+        # so only use it when DEBUG is off (production). Locally this
+        # keeps pages from crashing with "Missing staticfiles manifest entry".
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
     },
 }

@@ -21,6 +21,13 @@
                 <ul class="error-list">{% for error in stage_form.assessment_time.errors %}<li>{{ error }}</li>{% endfor %}</ul>
             {% endif %}
         </div>
+        <div class="field stage-dialog-field" data-stage-field="book_assessment">
+            <label for="{{ stage_form.fee.id_for_label }}">Fee shown to tutors</label>
+            {{ stage_form.fee }}
+            {% if stage_form.fee.errors %}
+                <ul class="error-list">{% for error in stage_form.fee.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
         <div class="field stage-dialog-field" data-stage-field="mark_assessed">
             <label for="{{ stage_form.assessment_date.id_for_label }}">Assessment date</label>
             {{ stage_form.assessment_date }}

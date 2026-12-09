@@ -1,6 +1,10 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import (
+    AuthenticationForm,
+    SetPasswordForm,
+    UserCreationForm,
+)
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
@@ -33,6 +37,52 @@ class StaffUserCreationForm(UserCreationForm):
         return user
 
 
+ROLE_ADMIN = "admin"
+ROLE_OWNER = "owner"
+ROLE_CHOICES = (
+    (ROLE_ADMIN, "Admin (can use the portal, cannot manage users)"),
+    (ROLE_OWNER, "Owner (full access, can manage users)"),
+)
+
+
+class StaffUserEditForm(forms.ModelForm):
+    role = forms.ChoiceField(choices=ROLE_CHOICES, label="Role")
+
+    class Meta:
+        model = get_user_model()
+        fields = ("first_name", "last_name", "email")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+        self.fields["last_name"].required = True
+        self.fields["email"].required = True
+        self.fields["email"].widget = forms.EmailInput(
+            attrs={"autocomplete": "email"}
+        )
+        if self.instance and self.instance.pk:
+            self.fields["role"].initial = (
+                ROLE_OWNER if self.instance.is_superuser else ROLE_ADMIN
+            )
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-input"
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.is_superuser = self.cleaned_data["role"] == ROLE_OWNER
+        user.is_staff = True
+        if commit:
+            user.save()
+        return user
+
+
+class StaffPasswordResetForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-input"
+
+
 class StaffAuthenticationForm(AuthenticationForm):
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
@@ -60,6 +110,7 @@ class EnquiryTrackingForm(forms.ModelForm):
             "assessment_date",
             "assessment_time",
             "tutor",
+            "fee",
             "last_contacted",
             "next_followup",
             "notes",
@@ -68,6 +119,7 @@ class EnquiryTrackingForm(forms.ModelForm):
             "assessment_date": forms.DateInput(attrs={"type": "date"}),
             "assessment_time": forms.TimeInput(attrs={"type": "time"}),
             "tutor": forms.TextInput(attrs={"placeholder": "Tutor name"}),
+            "fee": forms.TextInput(attrs={"placeholder": "e.g. 5,000 once a week"}),
             "last_contacted": forms.DateInput(attrs={"type": "date"}),
             "next_followup": forms.DateInput(attrs={"type": "date"}),
             "notes": forms.Textarea(
@@ -79,6 +131,20 @@ class EnquiryTrackingForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-input"
+
+    def clean(self):
+        cleaned = super().clean()
+        if (
+            cleaned.get("status") == "assessment_booked"
+            and self.instance.pk
+            and self.instance.status != "assessment_booked"
+            and not (cleaned.get("fee") or "").strip()
+        ):
+            self.add_error(
+                "fee",
+                "Enter the fee tutors will see before booking the assessment.",
+            )
+        return cleaned
 
 
 class StageTransitionForm(forms.Form):
@@ -108,6 +174,13 @@ class StageTransitionForm(forms.Form):
             attrs={"class": "form-input", "placeholder": "Tutor name (optional)"}
         ),
     )
+    fee = forms.CharField(
+        required=False,
+        max_length=120,
+        widget=forms.TextInput(
+            attrs={"class": "form-input", "placeholder": "e.g. 5,000 once a week"}
+        ),
+    )
     start_date = forms.DateField(
         required=False,
         widget=forms.DateInput(attrs={"type": "date", "class": "form-input"}),
@@ -135,6 +208,11 @@ class StageTransitionForm(forms.Form):
         action = cleaned_data.get("stage_action")
         if action == "book_assessment" and not cleaned_data.get("assessment_date"):
             self.add_error("assessment_date", "Enter an assessment date.")
+        if action == "book_assessment" and not (cleaned_data.get("fee") or "").strip():
+            self.add_error(
+                "fee",
+                "Enter the fee tutors will see in the job ad.",
+            )
         elif action == "mark_started" and not cleaned_data.get("start_date"):
             self.add_error("start_date", "Enter a start date.")
         return cleaned_data

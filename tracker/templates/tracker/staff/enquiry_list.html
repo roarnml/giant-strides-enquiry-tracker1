@@ -62,7 +62,7 @@
                                 <span class="staff-parent-name">{{ enquiry.family.parent_name }}</span>
                                 <a class="staff-parent-phone" href="tel:{{ enquiry.family.parent_phone }}">{{ enquiry.family.parent_phone }}</a>
                                 {% if enquiry.family.parent_email %}<a class="staff-sheet-sub" href="mailto:{{ enquiry.family.parent_email }}">{{ enquiry.family.parent_email }}</a>{% endif %}
-                                {% if enquiry.family.country %}<span class="staff-sheet-sub">📍 {{ enquiry.family.country }}</span>{% endif %}
+                                {% if enquiry.family.country %}<span class="staff-sheet-sub">{{ enquiry.family.country }}</span>{% endif %}
                             </td>
 
                             {% if selected_status == "new" %}
@@ -128,7 +128,7 @@
                             {% if enquiry.siblings %}<span class="staff-sibling-line">Sibling of {% for sibling in enquiry.siblings %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}<a href="{% url 'staff:staff_detail' sibling.pk %}" data-sibling-panel data-enquiry-id="{{ sibling.pk }}" data-panel-url="{% url 'staff:staff_enquiry_panel' sibling.pk %}" data-update-url="{% url 'staff:staff_enquiry_panel' sibling.pk %}">{{ sibling.child_name }}</a>{% endfor %}</span>{% endif %}
                             <span class="staff-school-year">{{ enquiry.school_year }}</span>
                             <div class="mobile-enquiry-parent">{{ enquiry.family.parent_name }}<span class="staff-parent-phone">{{ enquiry.family.parent_phone }}</span></div>
-                            {% if enquiry.family.country %}<div class="staff-sheet-sub">📍 {{ enquiry.family.country }}</div>{% endif %}
+                            {% if enquiry.family.country %}<div class="staff-sheet-sub">{{ enquiry.family.country }}</div>{% endif %}
                             {% if selected_status == "all" or selected_status == "followups_due" %}<span class="status-pill status-{{ enquiry.status }}">{{ enquiry.get_status_display }}</span>{% endif %}
                         </div>
                         {% if enquiry.waiting_too_long %}<span class="staff-waiting-dot" aria-label="Waiting at least seven days"></span>{% endif %}
@@ -257,6 +257,10 @@
             <div>
                 <label for="edit-assessment-time">Assessment Time</label>
                 <input class="form-input" id="edit-assessment-time" type="time">
+            </div>
+            <div>
+                <label for="edit-fee">Fee shown to tutors</label>
+                <input class="form-input" id="edit-fee" type="text" maxlength="120" placeholder="e.g. 5,000 once a week">
             </div>
             <div>
                 <label for="edit-start-date">Start Date</label>
@@ -421,6 +425,7 @@
             document.getElementById("edit-next-followup").value = data.next_followup || "";
             document.getElementById("edit-assessment-date").value = data.assessment_date || "";
             document.getElementById("edit-assessment-time").value = data.assessment_time || "";
+            document.getElementById("edit-fee").value = data.fee || "";
             document.getElementById("edit-start-date").value = data.start_date || "";
             document.getElementById("edit-reason").value = data.reason || "";
             document.getElementById("edit-notes").value = data.notes || "";
@@ -467,6 +472,7 @@
                 status: document.getElementById("edit-status").value,
                 assessment_date: document.getElementById("edit-assessment-date").value,
                 assessment_time: document.getElementById("edit-assessment-time").value,
+                fee: document.getElementById("edit-fee").value,
                 start_date: document.getElementById("edit-start-date").value,
                 next_followup: document.getElementById("edit-next-followup").value,
                 not_proceeding_reason: document.getElementById("edit-reason").value,
