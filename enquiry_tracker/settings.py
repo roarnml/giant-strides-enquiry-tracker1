@@ -84,6 +84,7 @@ IS_PRODUCTION = APP_ENVIRONMENT == "production"
 DEBUG = env_bool("DJANGO_DEBUG", not IS_PRODUCTION)
 
 ALLOWED_HOSTS = [
+    "giantstridesenrollment.com",
     ".railway.app",
     "127.0.0.1",
     "localhost",
@@ -93,6 +94,7 @@ CSRF_TRUSTED_ORIGINS = [
     "https://*.railway.app",
     "http://127.0.0.1:8000",
     "http://localhost:8000",
+    "https://giantstridesenrollment.com",
 ]
 
 # ============================================================
