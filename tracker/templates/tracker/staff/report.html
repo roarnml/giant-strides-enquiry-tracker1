@@ -163,6 +163,30 @@
         </section>
     </div>
 
+    <section class="analytics-panel" aria-labelledby="referral-title">
+        <div class="analytics-panel-heading">
+            <div>
+                <h2 id="referral-title">How families found us</h2>
+                <p>All enquiries with an optional referral-source answer</p>
+            </div>
+        </div>
+        {% if referral_sources %}
+            <div class="analytics-list">
+                {% for source in referral_sources %}
+                    <div class="analytics-list-row">
+                        <span class="analytics-list-label">{{ source.label }}</span>
+                        <span class="analytics-progress" role="img" aria-label="{{ source.bar_width }}%">
+                            <i style="width: {{ source.bar_width }}%"></i>
+                        </span>
+                        <span class="analytics-list-value">{{ source.count }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="analytics-empty">There are no referral-source answers yet.</p>
+        {% endif %}
+    </section>
+
     <section class="staff-table-panel analytics-table-panel" aria-label="Monthly enquiry report">
         <div class="analytics-table-heading analytics-panel-heading">
             <div>

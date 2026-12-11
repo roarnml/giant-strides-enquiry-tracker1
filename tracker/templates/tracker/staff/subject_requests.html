@@ -1,0 +1,87 @@
+{% extends "tracker/staff/base.html" %}
+
+{% block title %}Subject Requests{% endblock %}
+
+{% block content %}
+<section class="staff-list-page">
+    <h1 class="page-heading">Subject requests</h1>
+    <p>Review subjects parents entered that are not in the current list. Approving adds the subject to the catalogue and the enquiry; ads already sent are not automatically broadcast again.</p>
+
+    <section class="staff-table-panel">
+        <div style="overflow-x:auto;">
+            <table class="staff-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Requested subject</th>
+                        <th scope="col">Child / enquiry</th>
+                        <th scope="col">Parent</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for subject_request in pending_requests %}
+                        <tr>
+                            <td><strong>{{ subject_request.name }}</strong></td>
+                            <td>
+                                {{ subject_request.enquiry.child_name }}
+                                <span class="help-text">{{ subject_request.enquiry.reference }}</span>
+                            </td>
+                            <td>{{ subject_request.enquiry.family.parent_name }}</td>
+                            <td>{{ subject_request.submitted_at|date:"j M Y, g:i a" }}</td>
+                            <td>
+                                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                                    <form method="post" action="{% url 'staff:subject_request_action' subject_request.pk 'approve' %}">
+                                        {% csrf_token %}
+                                        <button class="button" type="submit">Approve and add</button>
+                                    </form>
+                                    <form method="post" action="{% url 'staff:subject_request_action' subject_request.pk 'decline' %}">
+                                        {% csrf_token %}
+                                        <button class="button secondary" type="submit">Decline</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5">There are no subject requests waiting for review.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {% if reviewed_requests %}
+        <section class="staff-table-panel">
+            <div class="analytics-table-heading">
+                <h2>Recently reviewed</h2>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="staff-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Subject</th>
+                            <th scope="col">Child / enquiry</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Reviewed by</th>
+                            <th scope="col">Reviewed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject_request in reviewed_requests %}
+                            <tr>
+                                <td>{{ subject_request.name }}</td>
+                                <td>{{ subject_request.enquiry.child_name }} <span class="help-text">{{ subject_request.enquiry.reference }}</span></td>
+                                <td>{{ subject_request.get_status_display }}</td>
+                                <td>{{ subject_request.reviewed_by|default:"—" }}</td>
+                                <td>{{ subject_request.reviewed_at|date:"j M Y, g:i a"|default:"—" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+</section>
+{% endblock %}

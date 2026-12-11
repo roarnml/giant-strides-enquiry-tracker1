@@ -10,7 +10,12 @@ from .forms import (
     schedule_summary,
 )
 from .country_data import COUNTRY_TIME_ZONE_DATA
-from .models import Enquiry, Family, normalize_phone_number
+from .models import (
+    Enquiry,
+    Family,
+    SubjectRequest,
+    normalize_phone_number,
+)
 
 
 WHATSAPP_NUMBER = "2349073141035"
@@ -62,6 +67,7 @@ def enquiry_create(request):
                         ),
                         "class_schedule": cleaned_data.get("class_schedule", {}),
                         "subjects": cleaned_data.get("subjects", []),
+                        "other_subject": cleaned_data.get("other_subject", ""),
                     }
                 )
             submission_ref = str(uuid4())
@@ -99,6 +105,11 @@ def enquiry_create(request):
                 for child in child_data:
                     enquiry = Enquiry(
                         family=family,
+                        referral_source=parent_data.get("referral_source", ""),
+                        referral_source_other=parent_data.get(
+                            "referral_source_other",
+                            "",
+                        ),
                         child_name=child.get("child_name", ""),
                         school_year=child.get("school_year", ""),
                         preferred_assessment_date=child.get("preferred_assessment_date"),
@@ -123,6 +134,11 @@ def enquiry_create(request):
                     )
                     enquiry.change_status("new")
                     enquiry.subjects.set(child.get("subjects", []))
+                    if child.get("other_subject"):
+                        SubjectRequest.objects.create(
+                            enquiry=enquiry,
+                            name=child["other_subject"],
+                        )
 
             request.session["submitted_child_names"] = [
                 child.get("child_name", "") for child in child_data

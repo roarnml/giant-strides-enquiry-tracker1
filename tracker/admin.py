@@ -78,6 +78,7 @@ class EnquiryAdmin(admin.ModelAdmin):
         "family_parent_name",
         "family_parent_phone",
         "school_year",
+        "referral_source_display",
         "submission_ref",
         "status",
         "status_changed_at",
@@ -88,7 +89,12 @@ class EnquiryAdmin(admin.ModelAdmin):
         "next_followup",
         "is_archived",
     )
-    list_filter = ("status", "school_year", "is_archived")
+    list_filter = (
+        "status",
+        "school_year",
+        "referral_source",
+        "is_archived",
+    )
     search_fields = (
         "child_name",
         "family__parent_name",
@@ -193,6 +199,13 @@ class EnquiryAdmin(admin.ModelAdmin):
     @admin.display(description="Phone")
     def family_parent_phone(self, obj):
         return obj.family.parent_phone
+
+    @admin.display(description="Referral source", ordering="referral_source")
+    def referral_source_display(self, obj):
+        source = obj.get_referral_source_display()
+        if obj.referral_source == "other" and obj.referral_source_other:
+            return f"{source}: {obj.referral_source_other}"
+        return source or "Not provided"
 
     def save_model(self, request, obj, form, change):
         if change:

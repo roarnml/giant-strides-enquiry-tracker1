@@ -10,7 +10,7 @@ from .country_data import (
     COUNTRY_TIME_ZONES,
     TIME_ZONE_LABELS,
 )
-from .models import Subject
+from .models import Enquiry, Subject
 
 
 DAYS = [
@@ -65,6 +65,21 @@ class ParentEnquiryForm(forms.Form):
         label="Your time zone (for class times)",
         help_text="Choose your country to set your local time zone. If your country has multiple zones, you can select the one for your area.",
     )
+    referral_source = forms.ChoiceField(
+        required=False,
+        choices=(("", "Select an option"),) + tuple(
+            Enquiry.REFERRAL_SOURCE_CHOICES
+        ),
+        label="How did you hear about Giant Strides?",
+    )
+    referral_source_other = forms.CharField(
+        required=False,
+        max_length=150,
+        label="Please specify",
+        widget=forms.TextInput(
+            attrs={"placeholder": "Tell us where you heard about us"}
+        ),
+    )
     child_count = forms.ChoiceField(
         choices=[(str(count), str(count)) for count in range(1, 6)],
         initial="1",
@@ -103,6 +118,12 @@ class ParentEnquiryForm(forms.Form):
             if name not in {"child_count", "website"}:
                 field.widget.attrs["class"] = "form-input"
 
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("referral_source") != "other":
+            cleaned["referral_source_other"] = ""
+        return cleaned
+
 
 class ChildEnquiryForm(forms.Form):
     child_name = forms.CharField(
@@ -128,17 +149,27 @@ class ChildEnquiryForm(forms.Form):
         widget=forms.TimeInput(attrs={"type": "time"}),
     )
     subjects = forms.ModelMultipleChoiceField(
-        queryset=Subject.objects.filter(is_active=True),
-        required=True,
+        queryset=Subject.objects.filter(is_active=True).order_by("name"),
+        required=False,
         label="Subjects your child needs help with",
-        error_messages={"required": "Please choose at least one subject."},
         widget=forms.CheckboxSelectMultiple,
+    )
+    other_subject = forms.CharField(
+        required=False,
+        max_length=100,
+        label="Request another subject",
+        help_text=(
+            "If it is not listed, enter one subject for staff review before "
+            "it is added to our subject list."
+        ),
+        widget=forms.TextInput(attrs={"placeholder": "e.g. Igbo"}),
     )
 
     field_order = [
         "child_name",
         "school_year",
         "subjects",
+        "other_subject",
         "preferred_assessment_date",
         "preferred_assessment_time",
     ]
@@ -225,9 +256,27 @@ class ChildEnquiryForm(forms.Form):
             raise forms.ValidationError("Please pick a date that is not in the past.")
         return value
 
+    def clean_other_subject(self):
+        value = " ".join(self.cleaned_data.get("other_subject", "").split())
+        if value and Subject.objects.filter(
+            is_active=True,
+            name__iexact=value,
+        ).exists():
+            raise forms.ValidationError(
+                "This subject is already listed. Search for and select it above."
+            )
+        return value
+
     def clean(self):
         cleaned = super().clean()
         selected_subjects = cleaned.get("subjects") or []
+        other_subject = cleaned.get("other_subject", "")
+        if not selected_subjects and not other_subject:
+            self.add_error(
+                "subjects",
+                "Choose a listed subject or request one that is not listed.",
+            )
+
         schedule = {}
         for subject in selected_subjects:
             day_field_name = f"schedule_{subject.pk}_days"

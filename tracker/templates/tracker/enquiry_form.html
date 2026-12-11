@@ -23,6 +23,31 @@
     .schedule-day-choice { display: flex !important; align-items: center; gap: 8px; margin: 0 !important; }
     .schedule-time-label { margin: 0 !important; color: var(--muted); font-size: 13px; }
     .subject-schedule-row .error-list { grid-column: 1 / -1; }
+    .subject-picker {
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #fff;
+    }
+    .subject-picker > summary {
+        padding: 13px 15px;
+        cursor: pointer;
+        font-weight: 600;
+        list-style: none;
+    }
+    .subject-picker > summary::-webkit-details-marker { display: none; }
+    .subject-picker > summary::after { content: "+"; float: right; color: var(--blue); }
+    .subject-picker[open] > summary { border-bottom: 1px solid var(--border); }
+    .subject-picker[open] > summary::after { content: "-"; }
+    .subject-picker .subject-search { margin: 12px; width: calc(100% - 24px); }
+    .subject-picker .subject-options {
+        max-height: 240px;
+        overflow-y: auto;
+        margin: 0;
+        padding: 12px;
+        border-top: 1px solid #edf1f5;
+    }
+    .subject-picker .subject-option[hidden] { display: none !important; }
     @media (max-width: 540px) {
         .subject-schedule-row { grid-template-columns: minmax(80px, .7fr) minmax(130px, 1fr); gap: 6px; }
         .schedule-time-label { grid-column: 1; grid-row: 2; }
@@ -35,9 +60,9 @@
     <h1 class="page-heading">Enquire About Classes</h1>
     <p class="intro">Please fill in your child's details below. Our team will contact you to arrange an assessment.</p>
     {% if whatsapp_number %}
-        <a class="whatsapp-help" href="https://wa.me/{{ whatsapp_number }}?text=Hello%20Mrs%20Ajayi%2C%20I%20have%20a%20question%20about%20the%20enquiry%20form." target="_blank" rel="noopener">
+        <a class="whatsapp-help" href="https://wa.me/{{ whatsapp_number }}?text=Hello%20Giant%20Strides%2C%20I%20have%20a%20question%20about%20the%20enquiry%20form." target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.300 1.200-1.800 1.200-.5.1-1 .2-3.300-.7-2.800-1.200-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 .9-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.8 2c.1.2.1.300 0 .5l-.3.400-.4.400c-.1.100-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.300 2.400 1.500.3.100.4.100.6-.1l.9-1.100c.2-.3.400-.2.600-.1l1.900.9c.3.100.5.200.5.300.1.200.1.800-.1 1.200z"/></svg>
-            Have a question? Chat with Mrs Ajayi on WhatsApp
+            Have a question? Chat with a Giant Strides representative on WhatsApp
         </a>
     {% endif %}
     <form method="post" novalidate>
@@ -53,6 +78,21 @@
                     {% endif %}
                 </div>
             {% endfor %}
+            <div class="field">
+                <label for="{{ parent_form.referral_source.id_for_label }}">{{ parent_form.referral_source.label }}</label>
+                {{ parent_form.referral_source }}
+                <p class="help-text">Optional — this helps us understand how families find us.</p>
+                {% if parent_form.referral_source.errors %}
+                    <ul class="error-list">{% for error in parent_form.referral_source.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+            <div class="field" id="referral-source-other-field" {% if parent_form.referral_source.value != "other" %}hidden{% endif %}>
+                <label for="{{ parent_form.referral_source_other.id_for_label }}">{{ parent_form.referral_source_other.label }}</label>
+                {{ parent_form.referral_source_other }}
+                {% if parent_form.referral_source_other.errors %}
+                    <ul class="error-list">{% for error in parent_form.referral_source_other.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
             <div class="field child-count-field">
                 <label for="{{ child_count_field.id_for_label }}">{{ child_count_field.label }}{% if child_count_field.field.required %} <span class="required" aria-label="required">*</span>{% endif %}</label>
                 {{ child_count_field }}
@@ -89,16 +129,28 @@
                         </div>
                         <div class="field field-wide">
                             <fieldset class="subject-fieldset">
-                                <legend>{{ child_form.subjects.label }} <span class="required" aria-label="required">*</span></legend>
-                                <div class="subject-options">
-                                    {% for checkbox in child_form.subjects %}
-                                        <label class="subject-option">{{ checkbox.tag }}<span>{{ checkbox.choice_label }}</span></label>
-                                    {% empty %}
-                                        <p class="help-text">No subjects are currently available.</p>
-                                    {% endfor %}
-                                </div>
+                                <legend>{{ child_form.subjects.label }}</legend>
+                                <details class="subject-picker">
+                                    <summary data-subject-picker-summary>Choose subjects</summary>
+                                    <label class="help-text" for="subject-search-{{ forloop.counter0 }}">Search available subjects</label>
+                                    <input class="form-input subject-search" type="search" id="subject-search-{{ forloop.counter0 }}" data-subject-search placeholder="Type to filter subjects">
+                                    <p class="help-text" style="padding:0 12px;">Select one or more listed subjects, or request a new one below.</p>
+                                    <div class="subject-options">
+                                        {% for checkbox in child_form.subjects %}
+                                            <label class="subject-option" data-subject-option>{{ checkbox.tag }}<span>{{ checkbox.choice_label }}</span></label>
+                                        {% empty %}
+                                            <p class="help-text">No subjects are currently available.</p>
+                                        {% endfor %}
+                                    </div>
+                                </details>
                             </fieldset>
                             {% if child_form.subjects.errors %}<ul class="error-list">{% for error in child_form.subjects.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                        </div>
+                        <div class="field field-wide">
+                            <label for="{{ child_form.other_subject.id_for_label }}">{{ child_form.other_subject.label }}</label>
+                            {{ child_form.other_subject }}
+                            {% if child_form.other_subject.help_text %}<p class="help-text">{{ child_form.other_subject.help_text }}</p>{% endif %}
+                            {% if child_form.other_subject.errors %}<ul class="error-list">{% for error in child_form.other_subject.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
                         </div>
                         <div class="field">
                             <label for="{{ child_form.preferred_assessment_date.id_for_label }}">{{ child_form.preferred_assessment_date.label }}</label>
@@ -154,8 +206,32 @@
             document.getElementById("country-time-zone-data").textContent
         );
         const countSelect = document.getElementById("id_child_count");
+        const referralSourceSelect = document.getElementById("id_referral_source");
+        const referralSourceOtherField = document.getElementById("referral-source-other-field");
         const totalForms = document.querySelector('input[name="children-TOTAL_FORMS"]');
         const panels = document.querySelectorAll("[data-child-panel]");
+
+        function updateReferralSourceField() {
+            referralSourceOtherField.hidden = referralSourceSelect.value !== "other";
+        }
+
+        function filterSubjects(panel) {
+            const search = panel.querySelector("[data-subject-search]");
+            const query = search.value.trim().toLocaleLowerCase();
+            panel.querySelectorAll("[data-subject-option]").forEach((option) => {
+                option.hidden = !option.textContent.toLocaleLowerCase().includes(query);
+            });
+        }
+
+        function updateSubjectPickerSummary(panel) {
+            const selectedCount = panel.querySelectorAll(
+                'input[name$="-subjects"]:checked'
+            ).length;
+            const summary = panel.querySelector("[data-subject-picker-summary]");
+            summary.textContent = selectedCount
+                ? `Choose subjects (${selectedCount} selected)`
+                : "Choose subjects";
+        }
 
         function updateSubjectSchedules(panel, panelVisible) {
             const selectedSubjects = new Set(
@@ -214,15 +290,21 @@
                 title.textContent = count === 1 ? "" : `Details for Child ${index + 1}`;
                 title.hidden = count === 1;
                 updateSubjectSchedules(panel, visible);
+                updateSubjectPickerSummary(panel);
             });
         }
 
         panels.forEach((panel) => {
+            panel.querySelector("[data-subject-search]").addEventListener(
+                "input",
+                () => filterSubjects(panel)
+            );
             panel.addEventListener("change", (event) => {
                 if (
                     event.target.matches('input[name$="-subjects"]') ||
                     event.target.matches('.subject-schedule-row input[type="checkbox"]')
                 ) {
+                    updateSubjectPickerSummary(panel);
                     updateSubjectSchedules(
                         panel,
                         !panel.classList.contains("is-hidden")
@@ -231,6 +313,8 @@
             });
         });
         countrySelect.addEventListener("change", () => updateTimeZones(true));
+        referralSourceSelect.addEventListener("change", updateReferralSourceField);
+        updateReferralSourceField();
         updateTimeZones(false);
         countSelect.addEventListener("change", updateChildSections);
         updateChildSections();

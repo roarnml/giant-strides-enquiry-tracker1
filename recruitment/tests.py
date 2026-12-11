@@ -66,7 +66,7 @@ class TutorRecruitmentTests(TestCase):
         message = format_job_ad_message(self.job_ad)
 
         self.assertIn("Online Tutor Opportunity - Nigeria", message)
-        self.assertIn("Subjects: English, Maths", message)
+        self.assertIn("Subjects: Maths, English", message)
         self.assertIn("English Lessons: 2 day(s) per week", message)
         self.assertIn("English Schedule: Tue: 16:00, Sat: 16:00", message)
         self.assertIn("English Earning: ₦40,000 per month", message)

@@ -8,6 +8,16 @@ urlpatterns = [
     path("login/", staff_views.StaffLoginView.as_view(), name="staff_login"),
     path("logout/", staff_views.staff_logout, name="staff_logout"),
     path("report/", staff_views.staff_report, name="staff_report"),
+    path(
+        "subject-requests/",
+        staff_views.staff_subject_requests,
+        name="subject_requests",
+    ),
+    path(
+        "subject-requests/<int:pk>/<str:action>/",
+        staff_views.staff_subject_request_action,
+        name="subject_request_action",
+    ),
     path("users/", staff_views.staff_users, name="staff_users"),
     path("users/create/", staff_views.staff_user_create, name="staff_user_create"),
     path("download/", staff_views.staff_download, name="staff_download"),

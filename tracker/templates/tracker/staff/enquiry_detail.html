@@ -18,6 +18,7 @@
         <div class="detail-item"><dt class="detail-label">Phone</dt><dd class="detail-value"><a href="tel:{{ enquiry.family.parent_phone }}">{{ enquiry.family.parent_phone }}</a></dd></div>
         <div class="detail-item"><dt class="detail-label">Email</dt><dd class="detail-value">{% if enquiry.family.parent_email %}<a href="mailto:{{ enquiry.family.parent_email }}">{{ enquiry.family.parent_email }}</a>{% else %}—{% endif %}</dd></div>
         <div class="detail-item"><dt class="detail-label">Country</dt><dd class="detail-value">{{ enquiry.family.country }}</dd></div>
+        <div class="detail-item"><dt class="detail-label">How they heard about us</dt><dd class="detail-value">{% if enquiry.referral_source %}{{ enquiry.get_referral_source_display }}{% if enquiry.referral_source_other %}: {{ enquiry.referral_source_other }}{% endif %}{% else %}Not provided{% endif %}</dd></div>
         <div class="detail-item"><dt class="detail-label">School year</dt><dd class="detail-value">{{ enquiry.school_year }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Assessment day</dt><dd class="detail-value">{{ enquiry.assessment_day|default:"—" }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Preferred classes</dt><dd class="detail-value">{{ enquiry.proposed_classes|default:"—" }}</dd></div>

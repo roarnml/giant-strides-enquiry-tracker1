@@ -14,7 +14,14 @@ from django.utils import timezone
 from openpyxl import load_workbook
 
 from .forms import ParentEnquiryForm
-from .models import Enquiry, Family, StageChange, Subject, get_country_code
+from .models import (
+    Enquiry,
+    Family,
+    StageChange,
+    Subject,
+    SubjectRequest,
+    get_country_code,
+)
 
 
 class PublicEnquiryFormTests(TestCase):
@@ -140,6 +147,61 @@ class PublicEnquiryFormTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Enquiry.objects.get().class_schedule, {})
 
+    def test_referral_source_is_optional_and_saved_for_each_child_enquiry(self):
+        response = self.client.post(
+            reverse("tracker:enquiry_create"),
+            self.submission(
+                count=2,
+                referral_source="other",
+                referral_source_other="Community group",
+            ),
+        )
+
+        self.assertRedirects(response, reverse("tracker:thank_you"))
+        enquiries = Enquiry.objects.order_by("child_name")
+        self.assertEqual(enquiries.count(), 2)
+        self.assertEqual(
+            list(enquiries.values_list("referral_source", flat=True)),
+            ["other", "other"],
+        )
+        self.assertEqual(
+            list(enquiries.values_list("referral_source_other", flat=True)),
+            ["Community group", "Community group"],
+        )
+
+    def test_parent_can_request_a_new_subject_without_selecting_an_existing_one(self):
+        response = self.client.post(
+            reverse("tracker:enquiry_create"),
+            self.submission(
+                **{
+                    "children-0-subjects": [],
+                    "children-0-other_subject": "Robotics",
+                }
+            ),
+        )
+
+        self.assertRedirects(response, reverse("tracker:thank_you"))
+        enquiry = Enquiry.objects.get()
+        self.assertFalse(enquiry.subjects.exists())
+        self.assertEqual(
+            list(enquiry.subject_requests.values_list("name", flat=True)),
+            ["Robotics"],
+        )
+        self.assertFalse(Subject.objects.filter(name="Robotics").exists())
+
+    def test_parent_is_prompted_to_select_an_existing_subject_instead_of_requesting_it(self):
+        response = self.client.post(
+            reverse("tracker:enquiry_create"),
+            self.submission(**{"children-0-other_subject": " maths  "}),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "This subject is already listed. Search for and select it above.",
+        )
+        self.assertEqual(Enquiry.objects.count(), 0)
+
     def test_form_has_parent_section_child_count_and_five_child_forms(self):
         response = self.client.get(reverse("tracker:enquiry_create"))
         html = response.content.decode()
@@ -154,7 +216,38 @@ class PublicEnquiryFormTests(TestCase):
         self.assertNotContains(response, "Town, city or neighbourhood")
         self.assertContains(response, "Subjects your child needs help with")
         self.assertContains(response, "English")
-        self.assertContains(response, "Sciences")
+        for subject in (
+            "Maths",
+            "English",
+            "Biology",
+            "History",
+            "Physics",
+            "Chemistry",
+            "Geography",
+            "Yoruba",
+            "French",
+            "Verbal",
+            "Nonverbal",
+            "Coding",
+            "Music",
+            "Science",
+            "Igbo",
+            "Literature in English",
+        ):
+            self.assertContains(response, subject)
+        active_subjects = list(
+            response.context["children"].forms[0]
+            .fields["subjects"]
+            .queryset.values_list("name", flat=True)
+        )
+        self.assertEqual(
+            active_subjects,
+            sorted(active_subjects, key=str.casefold),
+        )
+        self.assertNotContains(response, "GCSE")
+        self.assertContains(response, "How did you hear about Giant Strides?")
+        self.assertContains(response, "data-subject-search")
+        self.assertContains(response, "favicon")
         self.assertContains(response, 'name="website"')
         self.assertContains(response, "honeypot-field")
         self.assertContains(response, 'name="children-TOTAL_FORMS" value="5"')
@@ -312,7 +405,7 @@ class PublicEnquiryFormTests(TestCase):
         self.assertIn("This field is required.", children.forms[1].errors["child_name"])
         self.assertIn("This field is required.", children.forms[1].errors["school_year"])
         self.assertIn(
-            "Please choose at least one subject.",
+            "Choose a listed subject or request one that is not listed.",
             children.forms[1].errors["subjects"],
         )
         self.assertContains(response, 'name="children-TOTAL_FORMS" value="2"')
@@ -351,7 +444,10 @@ class PublicEnquiryFormTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Please choose at least one subject.")
+        self.assertContains(
+            response,
+            "Choose a listed subject or request one that is not listed.",
+        )
         self.assertEqual(Enquiry.objects.count(), 0)
 
     def test_inactive_subject_is_not_available_on_parent_form(self):
@@ -400,6 +496,124 @@ class PublicEnquiryFormTests(TestCase):
         self.assertEqual(family.parent_email, "taylor@example.com")
         self.assertEqual(family.country, "Nigeria")
         self.assertEqual(Enquiry.objects.get().family_id, family.pk)
+
+
+class SubjectRequestWorkflowTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user_model = get_user_model()
+        cls.staff = user_model.objects.create_user(
+            username="subject-reviewer",
+            password="review-password",
+            is_staff=True,
+        )
+        cls.family = Family.objects.create(
+            parent_name="Taylor Parent",
+            parent_phone="555-0110",
+            parent_email="taylor@example.com",
+            country="Nigeria",
+        )
+        cls.enquiry = Enquiry.objects.create(
+            family=cls.family,
+            child_name="Taylor Child",
+            school_year="Year 5",
+        )
+        cls.enquiry.subjects.add(Subject.objects.get(name="Maths"))
+
+    def test_staff_can_approve_request_and_add_subject_to_catalog_and_enquiry(self):
+        subject_request = SubjectRequest.objects.create(
+            enquiry=self.enquiry,
+            name="Robotics",
+        )
+        self.client.force_login(self.staff)
+
+        response = self.client.post(
+            reverse(
+                "staff:subject_request_action",
+                args=(subject_request.pk, "approve"),
+            )
+        )
+
+        self.assertRedirects(response, reverse("staff:subject_requests"))
+        subject_request.refresh_from_db()
+        self.enquiry.refresh_from_db()
+        robotics = Subject.objects.get(name="Robotics")
+        self.assertEqual(subject_request.status, "approved")
+        self.assertEqual(subject_request.reviewed_by, self.staff)
+        self.assertIn(robotics, self.enquiry.subjects.all())
+
+    def test_staff_can_decline_request_without_adding_subject(self):
+        subject_request = SubjectRequest.objects.create(
+            enquiry=self.enquiry,
+            name="Robotics",
+        )
+        self.client.force_login(self.staff)
+
+        response = self.client.post(
+            reverse(
+                "staff:subject_request_action",
+                args=(subject_request.pk, "decline"),
+            )
+        )
+
+        self.assertRedirects(response, reverse("staff:subject_requests"))
+        subject_request.refresh_from_db()
+        self.assertEqual(subject_request.status, "declined")
+        self.assertFalse(Subject.objects.filter(name="Robotics").exists())
+
+    def test_pending_subject_request_must_be_reviewed_before_booking(self):
+        SubjectRequest.objects.create(enquiry=self.enquiry, name="Robotics")
+        self.client.force_login(self.staff)
+
+        response = self.client.post(
+            reverse("staff:staff_detail", args=(self.enquiry.pk,)),
+            {
+                "stage_action": "book_assessment",
+                "assessment_date": timezone.localdate().isoformat(),
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "Review pending subject requests before booking this assessment.",
+        )
+        self.enquiry.refresh_from_db()
+        self.assertEqual(self.enquiry.status, "new")
+
+        panel_response = self.client.post(
+            reverse("staff:staff_enquiry_panel", args=(self.enquiry.pk,)),
+            data=json.dumps({"action": "stage"}),
+            content_type="application/json",
+        )
+        self.assertEqual(panel_response.status_code, 400)
+        self.assertIn(
+            "Review pending subject requests",
+            panel_response.json()["error"],
+        )
+        self.enquiry.refresh_from_db()
+        self.assertEqual(self.enquiry.status, "new")
+
+    def test_subject_request_queue_and_referral_analytics_are_staff_only_and_visible(self):
+        self.enquiry.referral_source = "instagram"
+        self.enquiry.save(update_fields=("referral_source",))
+        SubjectRequest.objects.create(enquiry=self.enquiry, name="Robotics")
+
+        self.assertRedirects(
+            self.client.get(reverse("staff:subject_requests")),
+            f"{reverse('staff:staff_login')}?next={reverse('staff:subject_requests')}",
+        )
+        self.client.force_login(self.staff)
+
+        requests_response = self.client.get(reverse("staff:subject_requests"))
+        report_response = self.client.get(reverse("staff:staff_report"))
+
+        self.assertContains(requests_response, "Robotics")
+        self.assertContains(report_response, "How families found us")
+        self.assertEqual(
+            report_response.context["referral_sources"][0]["label"],
+            "Instagram",
+        )
 
 
 class StaffAreaTests(TestCase):
@@ -1370,7 +1584,7 @@ class StaffAreaTests(TestCase):
             [cell.value for cell in worksheet[1]],
             [
                 "Reference", "Child", "School year", "Subjects", "Parent", "Phone", "Email",
-                "Country", "Preferred assessment day", "Preferred class days and time",
+                "Country", "How they heard about us", "Preferred assessment day", "Preferred class days and time",
                 "Stage", "Received", "Assessment date", "Start date", "Next follow-up",
                 "Last contacted", "Days waiting", "Siblings", "Not proceeding reason",
                 "Notes",
@@ -1378,23 +1592,23 @@ class StaffAreaTests(TestCase):
         )
         self.assertEqual(worksheet.max_row, 27)
         self.assertEqual(worksheet.freeze_panes, "A2")
-        self.assertEqual(worksheet.auto_filter.ref, "A1:T27")
+        self.assertEqual(worksheet.auto_filter.ref, "A1:U27")
         self.assertTrue(worksheet["A1"].font.bold)
         self.assertEqual(worksheet["F2"].value, "+234 080 123 0000")
         self.assertEqual(worksheet["F2"].data_type, "s")
-        for cell_address in ("L2", "M2", "N2", "O3", "P3"):
+        for cell_address in ("M2", "N2", "O2", "P3", "Q3"):
             self.assertEqual(
                 worksheet[cell_address].number_format,
                 "DD/MM/YYYY",
             )
-        self.assertTrue(isinstance(worksheet["L2"].value, (date, datetime)))
-        self.assertTrue(isinstance(worksheet["O3"].value, (date, datetime)))
+        self.assertTrue(isinstance(worksheet["M2"].value, (date, datetime)))
         self.assertTrue(isinstance(worksheet["P3"].value, (date, datetime)))
-        self.assertIsNone(worksheet["O2"].value)
-        self.assertEqual(worksheet["T2"].value, "=SUM(1,1)")
-        self.assertEqual(worksheet["T2"].data_type, "s")
-        self.assertTrue(worksheet["T2"].alignment.wrap_text)
-        self.assertEqual(worksheet["R2"].value, "Export Child 01")
+        self.assertTrue(isinstance(worksheet["Q3"].value, (date, datetime)))
+        self.assertIsNone(worksheet["P2"].value)
+        self.assertEqual(worksheet["U2"].value, "=SUM(1,1)")
+        self.assertEqual(worksheet["U2"].data_type, "s")
+        self.assertTrue(worksheet["U2"].alignment.wrap_text)
+        self.assertEqual(worksheet["S2"].value, "Export Child 01")
 
     def test_download_everything_includes_archived_children_and_report_button(self):
         for child_name, status, is_archived in (
@@ -1412,7 +1626,7 @@ class StaffAreaTests(TestCase):
         self.client.force_login(self.staff)
 
         report = self.client.get(reverse("staff:staff_report"))
-        self.assertContains(report, "Download everything")
+        self.assertContains(report, "Export all enquiries")
         response = self.client.get(reverse("staff:staff_download_everything"))
 
         self.assertEqual(
@@ -1426,7 +1640,7 @@ class StaffAreaTests(TestCase):
         worksheet = load_workbook(BytesIO(response.content)).active
         self.assertEqual(worksheet.max_row, 6)
         self.assertEqual(
-            {worksheet.cell(row=row, column=11).value for row in range(2, 7)},
+            {worksheet.cell(row=row, column=12).value for row in range(2, 7)},
             {"New", "Assessed", "Started", "Not proceeding"},
         )
         self.assertIn(

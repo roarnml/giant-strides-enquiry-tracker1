@@ -15,7 +15,7 @@ from django.contrib.auth.views import LoginView
 from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, F, Q
+from django.db.models import Count, F, Max, Q
 from django.db.models.functions import TruncMonth
 from django.http import (
     HttpResponseBadRequest,
@@ -27,9 +27,10 @@ from django.http import (
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from .context_processors import staff_navigation_counts
-from .models import Enquiry, StageChange, Subject
+from .models import Enquiry, StageChange, Subject, SubjectRequest
 from .staff_forms import (
     EnquiryTrackingForm,
     StageTransitionForm,
@@ -148,6 +149,7 @@ def _enquiry_workbook_response(enquiries, file_scope):
         "Phone",
         "Email",
         "Country",
+        "How they heard about us",
         "Preferred assessment day",
         "Preferred class days and time",
         "Stage",
@@ -162,7 +164,7 @@ def _enquiry_workbook_response(enquiries, file_scope):
         "Notes",
     )
     column_widths = (
-        12, 26, 16, 28, 26, 22, 32, 20, 28, 36, 20, 16, 18, 16, 18, 16, 14, 32, 28, 50
+        12, 26, 16, 28, 26, 22, 32, 20, 24, 28, 36, 20, 16, 18, 16, 18, 16, 14, 32, 28, 50
     )
     today = timezone.localdate()
     enquiries = list(enquiries.order_by("child_name", "pk"))
@@ -176,7 +178,7 @@ def _enquiry_workbook_response(enquiries, file_scope):
     for cell in worksheet[1]:
         cell.font = Font(bold=True)
 
-    date_columns = (12, 13, 14, 15, 16)
+    date_columns = (13, 14, 15, 16, 17)
     for enquiry in enquiries:
         siblings = [
             child.child_name
@@ -192,6 +194,13 @@ def _enquiry_workbook_response(enquiries, file_scope):
             enquiry.family.parent_phone or None,
             enquiry.family.parent_email or None,
             enquiry.family.country or None,
+            (
+                f"{enquiry.get_referral_source_display()}: "
+                f"{enquiry.referral_source_other}"
+                if enquiry.referral_source == "other"
+                and enquiry.referral_source_other
+                else enquiry.get_referral_source_display() or None
+            ),
             enquiry.assessment_day or None,
             enquiry.proposed_classes or None,
             enquiry.get_status_display(),
@@ -217,7 +226,7 @@ def _enquiry_workbook_response(enquiries, file_scope):
             cell = worksheet.cell(row=worksheet.max_row, column=column)
             if cell.value is not None:
                 cell.number_format = "DD/MM/YYYY"
-        worksheet.cell(row=worksheet.max_row, column=20).alignment = Alignment(
+        worksheet.cell(row=worksheet.max_row, column=21).alignment = Alignment(
             wrap_text=True,
             vertical="top",
         )
@@ -242,6 +251,16 @@ def _enquiry_workbook_response(enquiries, file_scope):
 
 def _transition_enquiry(enquiry, form, user):
     action = form.cleaned_data["stage_action"]
+    if (
+        action == "book_assessment"
+        and enquiry.subject_requests.filter(status="pending").exists()
+    ):
+        form.add_error(
+            None,
+            "Review pending subject requests before booking this assessment.",
+        )
+        return False
+
     allowed = {
         "book_assessment": enquiry.status == "new",
         "mark_assessed": enquiry.status in {"new", "assessment_booked"},
@@ -722,6 +741,22 @@ def staff_enquiry_panel(request, pk):
             else:
                 enquiry.assessment_time = None
 
+        new_status = payload.get("status")
+        if (
+            new_status == "assessment_booked"
+            and enquiry.status == "new"
+            and enquiry.subject_requests.filter(status="pending").exists()
+        ):
+            return JsonResponse(
+                {
+                    "error": (
+                        "Review pending subject requests before booking "
+                        "this assessment."
+                    )
+                },
+                status=400,
+            )
+
         with transaction.atomic():
             family = enquiry.family
             if "parent_name" in payload and isinstance(payload["parent_name"], str) and payload["parent_name"].strip():
@@ -736,7 +771,6 @@ def staff_enquiry_panel(request, pk):
 
             enquiry.save()
 
-            new_status = payload.get("status")
             if new_status and new_status in dict(Enquiry.STATUS) and new_status != enquiry.status:
                 enquiry.change_status(new_status, request.user)
 
@@ -812,6 +846,21 @@ def staff_enquiry_panel(request, pk):
         )
 
     if action in {"stage", "reopen"}:
+        if (
+            action == "stage"
+            and enquiry.status == "new"
+            and enquiry.subject_requests.filter(status="pending").exists()
+        ):
+            return JsonResponse(
+                {
+                    "error": (
+                        "Review pending subject requests before booking "
+                        "this assessment."
+                    )
+                },
+                status=400,
+            )
+
         with transaction.atomic():
             if enquiry.status == "new":
                 enquiry.assessment_date = timezone.localdate()
@@ -1046,6 +1095,30 @@ def staff_report(request):
     for subject in subjects:
         subject.bar_width = round(subject.enquiry_count * 100 / max_subject_count)
 
+    referral_rows = (
+        Enquiry.objects.exclude(referral_source="")
+        .values("referral_source")
+        .annotate(total=Count("pk"))
+        .order_by("-total", "referral_source")
+    )
+    referral_labels = dict(Enquiry.REFERRAL_SOURCE_CHOICES)
+    referral_sources = [
+        {
+            "label": referral_labels[row["referral_source"]],
+            "count": row["total"],
+            "bar_width": 0,
+        }
+        for row in referral_rows
+    ]
+    max_referral_count = max(
+        (row["count"] for row in referral_sources),
+        default=0,
+    )
+    for source in referral_sources:
+        source["bar_width"] = round(
+            source["count"] * 100 / max_referral_count
+        )
+
     max_received = max(
         (max(row["received"], row["started"]) for row in month_rows),
         default=0,
@@ -1079,10 +1152,97 @@ def staff_report(request):
             "pipeline": pipeline,
             "overdue_followups": overdue_followups,
             "subjects": subjects,
+            "referral_sources": referral_sources,
             "received_change": received_change,
             "received_change_percent": received_change_percent,
         },
     )
+
+
+@staff_member_required(login_url=settings.LOGIN_URL)
+def staff_subject_requests(request):
+    pending_requests = (
+        SubjectRequest.objects.filter(status="pending")
+        .select_related("enquiry", "enquiry__family")
+        .order_by("-submitted_at", "-pk")
+    )
+    reviewed_requests = (
+        SubjectRequest.objects.exclude(status="pending")
+        .select_related(
+            "enquiry",
+            "enquiry__family",
+            "reviewed_by",
+            "subject",
+        )
+        .order_by("-reviewed_at", "-pk")[:50]
+    )
+    return render(
+        request,
+        "tracker/staff/subject_requests.html",
+        {
+            "pending_requests": pending_requests,
+            "reviewed_requests": reviewed_requests,
+        },
+    )
+
+
+@staff_member_required(login_url=settings.LOGIN_URL)
+@require_POST
+def staff_subject_request_action(request, pk, action):
+    if action not in {"approve", "decline"}:
+        return HttpResponseBadRequest("Unknown subject request action.")
+
+    with transaction.atomic():
+        subject_request = get_object_or_404(
+            SubjectRequest.objects.select_for_update().select_related("enquiry"),
+            pk=pk,
+        )
+        if subject_request.status != "pending":
+            messages.info(request, "This subject request has already been reviewed.")
+            return redirect("staff:subject_requests")
+
+        if action == "approve":
+            subject = Subject.objects.filter(
+                name__iexact=subject_request.name
+            ).first()
+            if subject is None:
+                last_sort_order = Subject.objects.aggregate(
+                    last=Max("sort_order")
+                )["last"]
+                subject = Subject.objects.create(
+                    name=subject_request.name,
+                    sort_order=(last_sort_order or 0) + 1,
+                )
+            elif not subject.is_active:
+                subject.is_active = True
+                subject.save(update_fields=("is_active",))
+
+            subject_request.enquiry.subjects.add(subject)
+            subject_request.subject = subject
+            subject_request.status = "approved"
+            action_message = (
+                f"{subject.name} was added to the subject list and "
+                f"assigned to {subject_request.enquiry.child_name}."
+            )
+        else:
+            subject_request.status = "declined"
+            action_message = (
+                f"The request for {subject_request.name} was declined."
+            )
+
+        subject_request.reviewed_by = request.user
+        subject_request.reviewed_at = timezone.now()
+        subject_request.save(
+            update_fields=(
+                "status",
+                "subject",
+                "reviewed_by",
+                "reviewed_at",
+            )
+        )
+
+    messages.success(request, action_message)
+    return redirect("staff:subject_requests")
 
 
 @login_required(login_url=settings.LOGIN_URL)

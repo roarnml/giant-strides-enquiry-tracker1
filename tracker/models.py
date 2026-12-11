@@ -158,6 +158,16 @@ class MonthlyEnrollmentSequence(models.Model):
         return f"{self.year}-{self.month:02d}: {self.last_number}"
 
 class Enquiry(models.Model):
+    REFERRAL_SOURCE_CHOICES = [
+        ("linkedin", "LinkedIn"),
+        ("facebook", "Facebook"),
+        ("instagram", "Instagram"),
+        ("tiktok", "TikTok"),
+        ("youtube", "YouTube"),
+        ("family_friends", "Family and friends"),
+        ("other", "Other"),
+    ]
+
     STATUS = [
         ("new", "New"),
         ("assessment_booked", "Assessment booked"),
@@ -170,6 +180,12 @@ class Enquiry(models.Model):
         on_delete=models.PROTECT,
         related_name="children",
     )
+    referral_source = models.CharField(
+        max_length=30,
+        choices=REFERRAL_SOURCE_CHOICES,
+        blank=True,
+    )
+    referral_source_other = models.CharField(max_length=150, blank=True)
     child_name = models.CharField(max_length=150)
     submission_ref = models.CharField(max_length=36, blank=True, db_index=True)
     subjects = models.ManyToManyField(Subject, blank=True)
@@ -290,6 +306,49 @@ class Enquiry(models.Model):
 
     def __str__(self):
         return f"{self.child_name} ({self.get_status_display()})"
+
+
+class SubjectRequest(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending review"),
+        ("approved", "Approved"),
+        ("declined", "Declined"),
+    ]
+
+    enquiry = models.ForeignKey(
+        Enquiry,
+        on_delete=models.CASCADE,
+        related_name="subject_requests",
+    )
+    name = models.CharField(max_length=100)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="pending",
+        db_index=True,
+    )
+    subject = models.ForeignKey(
+        Subject,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="requests",
+    )
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reviewed_subject_requests",
+    )
+
+    class Meta:
+        ordering = ("status", "-submitted_at", "-pk")
+
+    def __str__(self):
+        return f"{self.name} requested for {self.enquiry.child_name}"
 
 
 class StageChange(models.Model):
