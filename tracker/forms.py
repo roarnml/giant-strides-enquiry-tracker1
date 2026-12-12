@@ -70,7 +70,7 @@ class ParentEnquiryForm(forms.Form):
         choices=(("", "Select an option"),) + tuple(
             Enquiry.REFERRAL_SOURCE_CHOICES
         ),
-        label="How did you hear about Giant Strides?",
+        label="How did you get to know us?",
     )
     referral_source_other = forms.CharField(
         required=False,
@@ -122,6 +122,8 @@ class ParentEnquiryForm(forms.Form):
         cleaned = super().clean()
         if cleaned.get("referral_source") != "other":
             cleaned["referral_source_other"] = ""
+        elif not cleaned.get("referral_source_other", "").strip():
+            self.add_error("referral_source_other", "Please tell us where you heard about us.")
         return cleaned
 
 
@@ -154,22 +156,21 @@ class ChildEnquiryForm(forms.Form):
         label="Subjects your child needs help with",
         widget=forms.CheckboxSelectMultiple,
     )
-    other_subject = forms.CharField(
+    other_subjects_enabled = forms.BooleanField(required=False, label="Other")
+    other_subjects = forms.CharField(
         required=False,
-        max_length=100,
-        label="Request another subject",
-        help_text=(
-            "If it is not listed, enter one subject for staff review before "
-            "it is added to our subject list."
-        ),
-        widget=forms.TextInput(attrs={"placeholder": "e.g. Igbo"}),
+        max_length=800,
+        label="Add other subject(s)",
+        help_text="Choose listed subjects and add any new subjects separated by commas. New subjects are added to the catalogue for future families.",
+        widget=forms.TextInput(attrs={"placeholder": "e.g. Robotics, Creative Writing, Coding", "autocomplete": "off"}),
     )
 
     field_order = [
         "child_name",
         "school_year",
         "subjects",
-        "other_subject",
+        "other_subjects_enabled",
+        "other_subjects",
         "preferred_assessment_date",
         "preferred_assessment_time",
     ]
@@ -256,25 +257,44 @@ class ChildEnquiryForm(forms.Form):
             raise forms.ValidationError("Please pick a date that is not in the past.")
         return value
 
-    def clean_other_subject(self):
-        value = " ".join(self.cleaned_data.get("other_subject", "").split())
-        if value and Subject.objects.filter(
-            is_active=True,
-            name__iexact=value,
-        ).exists():
-            raise forms.ValidationError(
-                "This subject is already listed. Search for and select it above."
-            )
-        return value
-
     def clean(self):
         cleaned = super().clean()
-        selected_subjects = cleaned.get("subjects") or []
-        other_subject = cleaned.get("other_subject", "")
-        if not selected_subjects and not other_subject:
+        selected_subjects = list(cleaned.get("subjects") or [])
+        seen = {subject.name.casefold() for subject in selected_subjects}
+        custom_names = []
+        raw_custom_subjects = (
+            cleaned.get("other_subjects", "")
+            if cleaned.get("other_subjects_enabled")
+            else ""
+        )
+        for raw_name in raw_custom_subjects.split(","):
+            name = " ".join(raw_name.split())
+            if not name:
+                continue
+            if len(name) > 100:
+                self.add_error("other_subjects", "Each subject must be 100 characters or fewer.")
+                continue
+            key = name.casefold()
+            if key in seen:
+                continue
+            existing = Subject.objects.filter(name__iexact=name).first()
+            if existing:
+                if existing.is_active:
+                    selected_subjects.append(existing)
+                    seen.add(key)
+                else:
+                    self.add_error("other_subjects", f"{existing.name} is currently unavailable.")
+            else:
+                custom_names.append(name)
+                seen.add(key)
+        if len(custom_names) > 10:
+            self.add_error("other_subjects", "Add no more than 10 new subjects at a time.")
+        if cleaned.get("other_subjects_enabled") and not cleaned.get("other_subjects", "").strip():
+            self.add_error("other_subjects", "Enter one or more subjects, separated by commas.")
+        if not selected_subjects and not custom_names:
             self.add_error(
                 "subjects",
-                "Choose a listed subject or request one that is not listed.",
+                "Choose at least one subject or add one using Other.",
             )
 
         schedule = {}
@@ -310,6 +330,8 @@ class ChildEnquiryForm(forms.Form):
                 "Choose a preferred assessment date for the selected time.",
             )
 
+        cleaned["selected_subjects"] = selected_subjects
+        cleaned["custom_subject_names"] = custom_names
         cleaned["class_schedule"] = schedule
         return cleaned
 

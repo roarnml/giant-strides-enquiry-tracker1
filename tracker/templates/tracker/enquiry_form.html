@@ -3,55 +3,146 @@
 {% block title %}Enquire About Classes{% endblock %}
 
 {% block extra_styles %}
+    .schedule-groups { display: grid; gap: 8px; margin-top: 12px; }
     .subject-schedule-group {
         min-width: 0;
-        margin: 14px 0 0;
-        padding: 18px;
         border: 1px solid var(--border);
-        border-radius: 12px;
+        border-radius: 11px;
         background: #fff;
     }
-    .subject-schedule-group[hidden] { display: none; }
-    .subject-schedule-group legend { padding: 0 6px; color: var(--blue); font-weight: 700; }
-    .subject-schedule-days { display: grid; gap: 8px; }
+    .subject-schedule-group[hidden] { display: none !important; }
+    .subject-schedule-group > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        color: var(--text);
+        cursor: pointer;
+        font-weight: 650;
+        list-style: none;
+    }
+    .subject-schedule-group > summary::-webkit-details-marker { display: none; }
+    .subject-schedule-group > summary::after { content: "+"; color: var(--blue); font-size: 20px; line-height: 1; }
+    .subject-schedule-group[open] > summary { border-bottom: 1px solid #edf1f5; }
+    .subject-schedule-group[open] > summary::after { content: "−"; }
+    .schedule-selection-count { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 500; }
+    .subject-schedule-days {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+        gap: 8px;
+        padding: 12px;
+    }
     .subject-schedule-row {
         display: grid;
-        grid-template-columns: minmax(110px, .7fr) auto minmax(170px, 1fr);
+        grid-template-columns: 18px 1fr;
         align-items: center;
-        gap: 10px;
+        gap: 6px 8px;
+        min-width: 0;
+        padding: 9px;
+        border: 1px solid #e5eaf2;
+        border-radius: 9px;
+        background: #fafbfe;
     }
-    .schedule-day-choice { display: flex !important; align-items: center; gap: 8px; margin: 0 !important; }
-    .schedule-time-label { margin: 0 !important; color: var(--muted); font-size: 13px; }
+    .subject-schedule-row.is-selected { border-color: #9badfa; background: #f2f5ff; }
+    .field .schedule-day-choice { display: contents; margin: 0 !important; }
+    .schedule-day-choice input { width: 17px; height: 17px; margin: 0; accent-color: var(--blue); }
+    .schedule-day-choice span { color: var(--text); font-size: 13px; font-weight: 600; }
+    .subject-schedule-row .schedule-time-label { display: none; grid-column: 1 / -1; margin: 1px 0 -3px !important; color: var(--muted); font-size: 11px; }
+    .subject-schedule-row select { display: none; grid-column: 1 / -1; width: 100%; min-height: 38px; padding: 7px 8px; font-size: 13px; }
+    .subject-schedule-row.is-selected .schedule-time-label,
+    .subject-schedule-row.is-selected select { display: block; }
     .subject-schedule-row .error-list { grid-column: 1 / -1; }
+    .schedule-help { margin: 10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
     .subject-picker {
-        overflow: hidden;
+        overflow: visible;
         border: 1px solid var(--border);
         border-radius: 12px;
         background: #fff;
+        box-shadow: 0 4px 14px rgba(25, 42, 70, .05);
     }
     .subject-picker > summary {
         padding: 13px 15px;
         cursor: pointer;
         font-weight: 600;
         list-style: none;
+        color: var(--text);
     }
     .subject-picker > summary::-webkit-details-marker { display: none; }
     .subject-picker > summary::after { content: "+"; float: right; color: var(--blue); }
     .subject-picker[open] > summary { border-bottom: 1px solid var(--border); }
     .subject-picker[open] > summary::after { content: "-"; }
-    .subject-picker .subject-search { margin: 12px; width: calc(100% - 24px); }
+    .subject-picker > label.help-text { display: block; margin: 14px 14px 6px; }
+    .subject-picker .subject-search { display: block; width: calc(100% - 28px); margin: 0 14px 8px; }
+    .subject-picker > .subject-picker-hint { margin: 0 14px 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
     .subject-picker .subject-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        align-items: stretch;
+        gap: 10px;
         max-height: 240px;
         overflow-y: auto;
         margin: 0;
-        padding: 12px;
+        padding: 14px;
         border-top: 1px solid #edf1f5;
+        background: #f8faff;
     }
-    .subject-picker .subject-option[hidden] { display: none !important; }
+    .subject-picker .subject-options .subject-option { display: block; min-width: 0; margin: 0; }
+    .subject-picker .subject-options .subject-option > span:not(.subject-tip) {
+        min-height: 44px;
+        height: 100%;
+        justify-content: flex-start;
+        padding: 9px 13px;
+        border-radius: 10px;
+        background: #fff;
+        font-size: 14px;
+    }
+    .subject-picker .subject-options .subject-option[hidden] { display: none !important; }
+    .subject-picker .subject-options .other-subject-toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 1.5px dashed #9aa9c3;
+        border-radius: 10px;
+        background: #fff;
+    }
+    .subject-picker .subject-options .other-subject-toggle input {
+        position: static;
+        flex: 0 0 18px;
+        width: 18px;
+        height: 18px;
+        opacity: 1;
+        accent-color: var(--blue);
+    }
+    .subject-picker .subject-options .other-subject-toggle > span:not(.subject-tip) {
+        display: inline;
+        min-height: 0;
+        height: auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-weight: 600;
+    }
+    .subject-picker .subject-options .other-subject-toggle .subject-tip {
+        flex: 0 0 auto;
+        margin: 0 0 0 auto;
+        font-size: 15px;
+    }
+    .subject-tip-text { left: auto; right: 0; top: 22px; }
+    [data-other-subject-field][hidden] { display: none !important; }
+    .other-subject-field { padding: 16px; border: 1px solid #d9e2f1; border-radius: 12px; background: #f8faff; }
+    .other-subject-field > label { margin-bottom: 6px; }
+    .subject-tip { position: relative; display: inline-block; color: var(--blue); cursor: help; }
+    .subject-tip-text { position: absolute; z-index: 5; display: none; width: min(300px, 72vw); padding: 10px 12px; color: #fff; background: #172b4d; border-radius: 8px; font-size: 12px; line-height: 1.45; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+    .subject-picker .subject-options .other-subject-toggle .subject-tip-text { display: none; min-height: 0; height: auto; padding: 10px 12px; justify-content: flex-start; color: #fff; background: #172b4d; border: 0; border-radius: 8px; font-weight: 400; text-align: left; }
+    .subject-picker .subject-options .other-subject-toggle .subject-tip:hover .subject-tip-text,
+    .subject-picker .subject-options .other-subject-toggle .subject-tip:focus .subject-tip-text { display: block; }
+    .subject-tip:hover .subject-tip-text, .subject-tip:focus .subject-tip-text { display: block; }
     @media (max-width: 540px) {
-        .subject-schedule-row { grid-template-columns: minmax(80px, .7fr) minmax(130px, 1fr); gap: 6px; }
-        .schedule-time-label { grid-column: 1; grid-row: 2; }
-        .subject-schedule-row select { grid-column: 2; grid-row: 1 / span 2; }
+        .subject-schedule-days { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 9px; }
+        .subject-schedule-row { padding: 8px; }
     }
 {% endblock %}
 
@@ -134,23 +225,31 @@
                                     <summary data-subject-picker-summary>Choose subjects</summary>
                                     <label class="help-text" for="subject-search-{{ forloop.counter0 }}">Search available subjects</label>
                                     <input class="form-input subject-search" type="search" id="subject-search-{{ forloop.counter0 }}" data-subject-search placeholder="Type to filter subjects">
-                                    <p class="help-text" style="padding:0 12px;">Select one or more listed subjects, or request a new one below.</p>
+                                    <p class="subject-picker-hint">Choose every listed subject that applies. You can select several.</p>
                                     <div class="subject-options">
                                         {% for checkbox in child_form.subjects %}
                                             <label class="subject-option" data-subject-option>{{ checkbox.tag }}<span>{{ checkbox.choice_label }}</span></label>
                                         {% empty %}
                                             <p class="help-text">No subjects are currently available.</p>
                                         {% endfor %}
+                                        <label class="subject-option other-subject-toggle">
+                                            {{ child_form.other_subjects_enabled }}
+                                            <span>Other</span>
+                                            <span class="subject-tip" tabindex="0" aria-label="How to add subjects" title="Select Other to enter additional subjects separated by commas.">
+                                                ⓘ
+                                                <span class="subject-tip-text">Choose multiple listed subjects, then select Other and type additional subjects separated by commas. New subjects join the catalogue for future families.</span>
+                                            </span>
+                                        </label>
                                     </div>
                                 </details>
                             </fieldset>
                             {% if child_form.subjects.errors %}<ul class="error-list">{% for error in child_form.subjects.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
                         </div>
-                        <div class="field field-wide">
-                            <label for="{{ child_form.other_subject.id_for_label }}">{{ child_form.other_subject.label }}</label>
-                            {{ child_form.other_subject }}
-                            {% if child_form.other_subject.help_text %}<p class="help-text">{{ child_form.other_subject.help_text }}</p>{% endif %}
-                            {% if child_form.other_subject.errors %}<ul class="error-list">{% for error in child_form.other_subject.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+            <div class="field field-wide other-subject-field" data-other-subject-field {% if not child_form.other_subjects_enabled.value %}hidden{% endif %}>
+                <label for="{{ child_form.other_subjects.id_for_label }}">{{ child_form.other_subjects.label }}</label>
+                {{ child_form.other_subjects }}
+                {% if child_form.other_subjects.help_text %}<p class="help-text">{{ child_form.other_subjects.help_text }}</p>{% endif %}
+                {% if child_form.other_subjects.errors %}<ul class="error-list">{% for error in child_form.other_subjects.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
                         </div>
                         <div class="field">
                             <label for="{{ child_form.preferred_assessment_date.id_for_label }}">{{ child_form.preferred_assessment_date.label }}</label>
@@ -166,22 +265,27 @@
                         </div>
                         <div class="field field-wide">
                             <h4>Preferred weekly schedule for each subject</h4>
-                            <p class="help-text">Select each lesson day and its local start time. Schedules are collected separately for every subject.</p>
-                            {% for group in child_form.subject_schedule_groups %}
-                                <fieldset class="subject-schedule-group" data-subject-schedule-group data-subject-id="{{ group.subject.pk }}" hidden>
-                                    <legend>{{ group.subject.name }}</legend>
-                                    <div class="subject-schedule-days">
-                                        {% for row in group.day_rows %}
-                                            <div class="subject-schedule-row" data-schedule-row>
-                                                <label class="schedule-day-choice">{{ row.checkbox.tag }}<span>{{ row.label }}</span></label>
-                                                <label class="schedule-time-label" for="{{ row.time_field.id_for_label }}">Start time</label>
-                                                {{ row.time_field }}
-                                                {% if row.time_field.errors %}<ul class="error-list">{% for error in row.time_field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-                                            </div>
-                                        {% endfor %}
-                                    </div>
-                                </fieldset>
-                            {% endfor %}
+                            <p class="schedule-help">Choose a subject to open its weekly schedule. Pick only the days you prefer; a time field appears for each selected day.</p>
+                            <div class="schedule-groups">
+                                {% for group in child_form.subject_schedule_groups %}
+                                    <details class="subject-schedule-group" data-subject-schedule-group data-subject-id="{{ group.subject.pk }}" hidden {% if group.days_field.errors %}open{% endif %}>
+                                        <summary>
+                                            <span>{{ group.subject.name }}</span>
+                                            <span class="schedule-selection-count" data-schedule-selection-count>No days selected</span>
+                                        </summary>
+                                        <div class="subject-schedule-days">
+                                            {% for row in group.day_rows %}
+                                                <div class="subject-schedule-row" data-schedule-row>
+                                                    <label class="schedule-day-choice">{{ row.checkbox.tag }}<span>{{ row.label }}</span></label>
+                                                    <label class="schedule-time-label" for="{{ row.time_field.id_for_label }}">Start time</label>
+                                                    {{ row.time_field }}
+                                                    {% if row.time_field.errors %}<ul class="error-list">{% for error in row.time_field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </details>
+                                {% endfor %}
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -215,6 +319,16 @@
             referralSourceOtherField.hidden = referralSourceSelect.value !== "other";
         }
 
+        document.querySelectorAll("[data-child-panel]").forEach((panel) => {
+            const otherToggle = panel.querySelector('input[name$="-other_subjects_enabled"]');
+            const otherField = panel.querySelector("[data-other-subject-field]");
+            if (otherToggle && otherField) {
+                const update = () => { otherField.hidden = !otherToggle.checked; };
+                otherToggle.addEventListener("change", update);
+                update();
+            }
+        });
+
         function filterSubjects(panel) {
             const search = panel.querySelector("[data-subject-search]");
             const query = search.value.trim().toLocaleLowerCase();
@@ -241,12 +355,21 @@
 
             panel.querySelectorAll("[data-subject-schedule-group]").forEach((group) => {
                 group.hidden = !selectedSubjects.has(group.dataset.subjectId);
-            });
-
-            panel.querySelectorAll("[data-schedule-row]").forEach((row) => {
-                const dayCheckbox = row.querySelector('input[type="checkbox"]');
-                const timeSelect = row.querySelector("select");
-                timeSelect.disabled = !panelVisible || !dayCheckbox.checked;
+                if (group.querySelector(".error-list")) group.open = true;
+                const rows = Array.from(group.querySelectorAll("[data-schedule-row]"));
+                let selectedDayCount = 0;
+                rows.forEach((row) => {
+                    const dayCheckbox = row.querySelector('input[type="checkbox"]');
+                    const timeSelect = row.querySelector("select");
+                    const isSelected = dayCheckbox.checked;
+                    row.classList.toggle("is-selected", isSelected);
+                    selectedDayCount += isSelected ? 1 : 0;
+                    timeSelect.disabled = !panelVisible || !isSelected;
+                });
+                const countLabel = group.querySelector("[data-schedule-selection-count]");
+                countLabel.textContent = selectedDayCount
+                    ? `${selectedDayCount} day${selectedDayCount === 1 ? "" : "s"} selected`
+                    : "No days selected";
             });
         }
 

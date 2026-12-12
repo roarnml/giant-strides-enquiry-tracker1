@@ -36,6 +36,7 @@ from .staff_forms import (
     StageTransitionForm,
     StaffAuthenticationForm,
     StaffUserCreationForm,
+    StaffUserManagementForm,
 )
 
 
@@ -1273,3 +1274,22 @@ def staff_user_create(request):
     else:
         return HttpResponseNotAllowed(["GET", "POST"])
     return render(request, "tracker/staff/user_create.html", {"form": form})
+
+
+@login_required(login_url=settings.LOGIN_URL)
+def staff_user_edit(request, pk):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    user_model = get_user_model()
+    managed_user = get_object_or_404(user_model, pk=pk, is_staff=True)
+    if request.method == "POST":
+        form = StaffUserManagementForm(request.POST, instance=managed_user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Account details updated for {managed_user.get_full_name() or managed_user.username}.")
+            return redirect("staff:staff_users")
+    elif request.method == "GET":
+        form = StaffUserManagementForm(instance=managed_user)
+    else:
+        return HttpResponseNotAllowed(["GET", "POST"])
+    return render(request, "tracker/staff/user_edit.html", {"form": form, "managed_user": managed_user})

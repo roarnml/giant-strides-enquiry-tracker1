@@ -33,6 +33,57 @@ class StaffUserCreationForm(UserCreationForm):
         return user
 
 
+class StaffUserManagementForm(forms.ModelForm):
+    new_password = forms.CharField(
+        required=False,
+        label="New password",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text="Leave blank to keep the current password.",
+    )
+    confirm_password = forms.CharField(
+        required=False,
+        label="Confirm new password",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+
+    class Meta:
+        model = get_user_model()
+        fields = ("username", "first_name", "last_name", "email", "is_active", "is_superuser")
+        labels = {"is_active": "Account is active", "is_superuser": "Administrator access"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].required = True
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-input"
+        for name in ("is_active", "is_superuser"):
+            self.fields[name].widget.attrs["class"] = "form-checkbox"
+
+    def clean(self):
+        cleaned = super().clean()
+        password = cleaned.get("new_password")
+        confirmation = cleaned.get("confirm_password")
+        if password and password != confirmation:
+            self.add_error("confirm_password", "The passwords do not match.")
+        elif confirmation and not password:
+            self.add_error("new_password", "Enter the new password first.")
+        elif password:
+            from django.contrib.auth.password_validation import validate_password
+            try:
+                validate_password(password, self.instance)
+            except ValidationError as error:
+                self.add_error("new_password", error)
+        return cleaned
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        if self.cleaned_data.get("new_password"):
+            user.set_password(self.cleaned_data["new_password"])
+        if commit:
+            user.save()
+        return user
+
+
 class StaffAuthenticationForm(AuthenticationForm):
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)

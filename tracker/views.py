@@ -13,7 +13,7 @@ from .country_data import COUNTRY_TIME_ZONE_DATA
 from .models import (
     Enquiry,
     Family,
-    SubjectRequest,
+    Subject,
     normalize_phone_number,
 )
 
@@ -66,8 +66,8 @@ def enquiry_create(request):
                             "preferred_assessment_time"
                         ),
                         "class_schedule": cleaned_data.get("class_schedule", {}),
-                        "subjects": cleaned_data.get("subjects", []),
-                        "other_subject": cleaned_data.get("other_subject", ""),
+                        "subjects": cleaned_data.get("selected_subjects", []),
+                        "custom_subject_names": cleaned_data.get("custom_subject_names", []),
                     }
                 )
             submission_ref = str(uuid4())
@@ -102,6 +102,19 @@ def enquiry_create(request):
                     if changed_fields:
                         family.save(update_fields=changed_fields)
 
+                # Make newly entered subjects available to the next family as soon
+                # as this enquiry is accepted.
+                for child in child_data:
+                    for subject_name in child["custom_subject_names"]:
+                        subject, _created = Subject.objects.get_or_create(
+                            name__iexact=subject_name,
+                            defaults={"name": subject_name},
+                        )
+                        if not subject.is_active:
+                            subject.is_active = True
+                            subject.save(update_fields=("is_active",))
+                        child["subjects"].append(subject)
+
                 for child in child_data:
                     enquiry = Enquiry(
                         family=family,
@@ -134,11 +147,6 @@ def enquiry_create(request):
                     )
                     enquiry.change_status("new")
                     enquiry.subjects.set(child.get("subjects", []))
-                    if child.get("other_subject"):
-                        SubjectRequest.objects.create(
-                            enquiry=enquiry,
-                            name=child["other_subject"],
-                        )
 
             request.session["submitted_child_names"] = [
                 child.get("child_name", "") for child in child_data

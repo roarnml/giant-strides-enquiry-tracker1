@@ -20,6 +20,7 @@ urlpatterns = [
     ),
     path("users/", staff_views.staff_users, name="staff_users"),
     path("users/create/", staff_views.staff_user_create, name="staff_user_create"),
+    path("users/<int:pk>/edit/", staff_views.staff_user_edit, name="staff_user_edit"),
     path("download/", staff_views.staff_download, name="staff_download"),
     path(
         "download/everything/",

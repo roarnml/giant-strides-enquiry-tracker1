@@ -159,13 +159,13 @@ class MonthlyEnrollmentSequence(models.Model):
 
 class Enquiry(models.Model):
     REFERRAL_SOURCE_CHOICES = [
-        ("linkedin", "LinkedIn"),
         ("facebook", "Facebook"),
         ("instagram", "Instagram"),
+        ("linkedin", "LinkedIn"),
         ("tiktok", "TikTok"),
-        ("youtube", "YouTube"),
-        ("family_friends", "Family and friends"),
-        ("other", "Other"),
+        ("email", "Email"),
+        ("referral", "Referral"),
+        ("other", "Any other"),
     ]
 
     STATUS = [

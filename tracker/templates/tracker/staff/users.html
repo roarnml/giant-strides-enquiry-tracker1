@@ -48,6 +48,7 @@
                         <th scope="col">Email</th>
                         <th scope="col">Access</th>
                         <th scope="col">Last login</th>
+                        <th scope="col">Manage</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -66,9 +67,10 @@
                                 {% endif %}
                             </td>
                             <td>{% if managed_user.last_login %}{{ managed_user.last_login|date:"j M Y, H:i" }}{% else %}Never{% endif %}</td>
+                            <td><a class="button secondary" href="{% url 'staff:staff_user_edit' managed_user.pk %}">Edit profile</a></td>
                         </tr>
                     {% empty %}
-                        <tr><td class="user-admin-empty" colspan="5">No staff accounts were found.</td></tr>
+                        <tr><td class="user-admin-empty" colspan="6">No staff accounts were found.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

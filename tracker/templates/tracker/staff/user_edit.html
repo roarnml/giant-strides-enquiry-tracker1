@@ -1,0 +1,30 @@
+{% extends "tracker/staff/user_create.html" %}
+
+{% block title %}Edit staff profile{% endblock %}
+
+{% block content %}
+<section class="staff-list-page user-create-page">
+    <header class="user-create-heading">
+        <h1>Edit staff profile</h1>
+        <p>Manage {{ managed_user.get_full_name|default:managed_user.username }}'s contact details, access and sign-in credentials.</p>
+    </header>
+    <form class="user-create-card" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="user-create-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="user-create-fields">
+            {% for field in form %}
+                <div class="field {% if field.name == 'new_password' or field.name == 'confirm_password' %}field-full{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+                    {% for error in field.errors %}<div class="user-create-field-error">{{ error }}</div>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="user-create-actions">
+            <a class="button secondary" href="{% url 'staff:staff_users' %}">Cancel</a>
+            <button class="button" type="submit">Save profile</button>
+        </div>
+    </form>
+</section>
+{% endblock %}
