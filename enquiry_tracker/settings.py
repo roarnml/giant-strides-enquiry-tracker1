@@ -292,6 +292,9 @@ TEMPLATES = [
 
                 "django.contrib.messages.context_processors.messages",
 
+                # Google Search Console site ownership verification
+                "tracker.context_processors.google_site_verification",
+
                 # Staff dashboard navigation
                 "tracker.context_processors.staff_navigation",
 
@@ -602,6 +605,9 @@ SITE_DOMAIN = os.getenv(
     "SITE_DOMAIN",
     "http://127.0.0.1:8000",
 ).rstrip("/")
+
+# Google Search Console HTML-tag verification token (the meta tag's content value).
+GOOGLE_SITE_VERIFICATION = os.getenv("GOOGLE_SITE_VERIFICATION", "").strip()
 
 LOGGING = {
     "version": 1,

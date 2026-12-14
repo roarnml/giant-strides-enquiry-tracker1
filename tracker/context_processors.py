@@ -5,6 +5,12 @@ from django.utils import timezone
 from .models import Enquiry
 
 
+def google_site_verification(request):
+    from django.conf import settings
+
+    return {"google_site_verification": settings.GOOGLE_SITE_VERIFICATION}
+
+
 def staff_navigation_counts():
     active = Enquiry.objects.filter(is_archived=False)
     today = timezone.localdate()
