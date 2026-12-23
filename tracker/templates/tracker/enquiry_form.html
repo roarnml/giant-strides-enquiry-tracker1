@@ -178,7 +178,7 @@
                 {% endif %}
             </div>
             <div class="field" id="referral-source-other-field" {% if parent_form.referral_source.value != "other" %}hidden{% endif %}>
-                <label for="{{ parent_form.referral_source_other.id_for_label }}">{{ parent_form.referral_source_other.label }}</label>
+                <label for="{{ parent_form.referral_source_other.id_for_label }}">{{ parent_form.referral_source_other.label }} <span class="required" data-referral-required-star aria-label="required" {% if parent_form.referral_source.value != "other" %}hidden{% endif %}>*</span></label>
                 {{ parent_form.referral_source_other }}
                 {% if parent_form.referral_source_other.errors %}
                     <ul class="error-list">{% for error in parent_form.referral_source_other.errors %}<li>{{ error }}</li>{% endfor %}</ul>
@@ -246,7 +246,7 @@
                             {% if child_form.subjects.errors %}<ul class="error-list">{% for error in child_form.subjects.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
                         </div>
             <div class="field field-wide other-subject-field" data-other-subject-field {% if not child_form.other_subjects_enabled.value %}hidden{% endif %}>
-                <label for="{{ child_form.other_subjects.id_for_label }}">{{ child_form.other_subjects.label }}</label>
+                <label for="{{ child_form.other_subjects.id_for_label }}">{{ child_form.other_subjects.label }} <span class="required" data-other-subject-required-star aria-label="required" {% if not child_form.other_subjects_enabled.value %}hidden{% endif %}>*</span></label>
                 {{ child_form.other_subjects }}
                 {% if child_form.other_subjects.help_text %}<p class="help-text">{{ child_form.other_subjects.help_text }}</p>{% endif %}
                 {% if child_form.other_subjects.errors %}<ul class="error-list">{% for error in child_form.other_subjects.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
@@ -278,7 +278,7 @@
                                             {% for row in group.day_rows %}
                                                 <div class="subject-schedule-row" data-schedule-row>
                                                     <label class="schedule-day-choice">{{ row.checkbox.tag }}<span>{{ row.label }}</span></label>
-                                                    <label class="schedule-time-label" for="{{ row.time_field.id_for_label }}">Start time</label>
+                                                    <label class="schedule-time-label" for="{{ row.time_field.id_for_label }}">Start time <span class="required" aria-label="required">*</span></label>
                                                     {{ row.time_field }}
                                                     {% if row.time_field.errors %}<ul class="error-list">{% for error in row.time_field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
                                                 </div>
@@ -313,18 +313,27 @@
         const countSelect = document.getElementById("id_child_count");
         const referralSourceSelect = document.getElementById("id_referral_source");
         const referralSourceOtherField = document.getElementById("referral-source-other-field");
+        const referralSourceRequiredStar = document.querySelector("[data-referral-required-star]");
         const totalForms = document.querySelector('input[name="children-TOTAL_FORMS"]');
         const panels = document.querySelectorAll("[data-child-panel]");
 
         function updateReferralSourceField() {
-            referralSourceOtherField.hidden = referralSourceSelect.value !== "other";
+            const isOther = referralSourceSelect.value === "other";
+            referralSourceOtherField.hidden = !isOther;
+            referralSourceRequiredStar.hidden = !isOther;
         }
 
         document.querySelectorAll("[data-child-panel]").forEach((panel) => {
             const otherToggle = panel.querySelector('input[name$="-other_subjects_enabled"]');
             const otherField = panel.querySelector("[data-other-subject-field]");
+            const otherRequiredStar = panel.querySelector(
+                "[data-other-subject-required-star]"
+            );
             if (otherToggle && otherField) {
-                const update = () => { otherField.hidden = !otherToggle.checked; };
+                const update = () => {
+                    otherField.hidden = !otherToggle.checked;
+                    otherRequiredStar.hidden = !otherToggle.checked;
+                };
                 otherToggle.addEventListener("change", update);
                 update();
             }

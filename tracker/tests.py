@@ -306,6 +306,17 @@ class PublicEnquiryFormTests(TestCase):
         self.assertNotContains(response, "Admin Portal")
         self.assertNotContains(response, "All Enquiries")
 
+    def test_conditionally_required_fields_have_red_stars(self):
+        response = self.client.get(reverse("tracker:enquiry_create"))
+        html = response.content.decode()
+
+        self.assertRegex(html, r'data-referral-required-star[^>]*hidden')
+        self.assertRegex(html, r'data-other-subject-required-star[^>]*hidden')
+        self.assertIn(
+            'Start time <span class="required" aria-label="required">*</span>',
+            html,
+        )
+
     def test_country_selection_uses_iso_codes_and_country_time_zones(self):
         response = self.client.get(reverse("tracker:enquiry_create"))
         country_field = response.context["parent_form"].fields["location"]
