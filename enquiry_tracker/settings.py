@@ -225,11 +225,6 @@ Q_CLUSTER = {
     "orm": "default",
 }
 
-TUTOR_HOURLY_RATE_NGN = env_int("TUTOR_HOURLY_RATE_NGN", 5000)
-if TUTOR_HOURLY_RATE_NGN <= 0:
-    raise ValueError("TUTOR_HOURLY_RATE_NGN must be a positive integer.")
-
-
 if Q_CLUSTER["retry"] <= Q_CLUSTER["timeout"]:
     raise ValueError(
         "DJANGO_Q_RETRY must be greater than DJANGO_Q_TIMEOUT."

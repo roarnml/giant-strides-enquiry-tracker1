@@ -295,7 +295,7 @@ def format_job_ad_message(job_ad, subjects_queryset=None):
         "sun": "Sun",
     }
     subject_details = []
-    hourly_rate = _get_setting("TUTOR_HOURLY_RATE_NGN", 5000)
+    hourly_rate = enquiry.tutor_hourly_rate_ngn
     for subject in subjects:
         schedule = _schedule_for_subject(enquiry.class_schedule, subject)
         scheduled_days = [
@@ -308,38 +308,48 @@ def format_job_ad_message(job_ad, subjects_queryset=None):
                 f"{day_labels[day]}: {lesson_time}"
                 for day, lesson_time in scheduled_days
             )
-            monthly_earning = len(scheduled_days) * hourly_rate * 4
-            subject_details.extend(
-                (
-                    f"{subject.name} Lessons: {len(scheduled_days)} day(s) per week",
-                    f"{subject.name} Schedule: {schedule_text}",
-                    f"{subject.name} Earning: ₦{monthly_earning:,} per month",
-                )
-            )
-        else:
-            subject_details.extend(
-                (
-                    f"{subject.name} Lessons: Schedule to be confirmed",
-                    f"{subject.name} Schedule: To be confirmed",
-                    f"{subject.name} Earning: To be confirmed",
-                )
-            )
+            detail = f"• {subject.name}: {schedule_text}"
+            if hourly_rate:
+                monthly_earning = len(scheduled_days) * hourly_rate * 4
+                detail += f" | est. ₦{monthly_earning:,}/month"
+            else:
+                detail += f" | {len(scheduled_days)} day(s)/week"
+            subject_details.append(detail)
 
     family = enquiry.family
     country = getattr(family, "country", None) or "International"
 
     apply_link = generate_salted_apply_url(job_ad.id)
-
-    return (
-        "NEW JOB ALERT\n"
-        f"Reference: {job_ad.ref_code}\n\n"
-        f"Online Tutor Opportunity - {country}\n"
-        f"Subjects: {subject_names}\n\n"
-        + "\n".join(subject_details)
-        + "\n\n"
-        "Interested tutors can apply using the link below:\n"
-        f"{apply_link}"
+    lines = [
+        "NEW JOB ALERT",
+        f"Reference: {job_ad.ref_code}",
+        f"Online Tutor Opportunity - {country}",
+        f"Class: {enquiry.school_year or 'To be confirmed'}",
+        f"Subjects: {subject_names}",
+    ]
+    if subject_details:
+        lines.extend(("", "Schedule:"))
+        lines.extend(subject_details)
+        if len(subject_details) < len(subjects):
+            lines.append("Other subject schedules: To be confirmed.")
+    else:
+        lines.append(
+            f"Schedule: {enquiry.proposed_classes or 'To be confirmed'}"
+        )
+    lines.extend(
+        (
+            "",
+            (
+                f"Tutor rate: ₦{hourly_rate:,}/hour"
+                if hourly_rate
+                else "Tutor rate: To be confirmed"
+            ),
+        )
     )
+    if subject_details and hourly_rate:
+        lines.append("Monthly estimates assume 1-hour lessons over 4 weeks.")
+    lines.extend(("", f"Apply: {apply_link}"))
+    return "\n".join(lines)
 
 
 # =============================================================

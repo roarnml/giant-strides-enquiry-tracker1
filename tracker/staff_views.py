@@ -651,6 +651,7 @@ def staff_enquiry_panel(request, pk):
                 "reference": enquiry.reference,
                 "assessment_day": enquiry.assessment_day,
                 "proposed_classes": enquiry.proposed_classes,
+                "tutor_hourly_rate_ngn": enquiry.tutor_hourly_rate_ngn,
                 "received": timezone.localtime(enquiry.created).date().isoformat(),
                 "last_contacted": (
                     enquiry.last_contacted.isoformat()
@@ -716,6 +717,28 @@ def staff_enquiry_panel(request, pk):
             enquiry.assessment_day = payload["assessment_day"].strip()
         if "proposed_classes" in payload and isinstance(payload["proposed_classes"], str):
             enquiry.proposed_classes = payload["proposed_classes"].strip()
+        if "tutor_hourly_rate_ngn" in payload:
+            rate_value = payload.get("tutor_hourly_rate_ngn")
+            if rate_value in (None, ""):
+                enquiry.tutor_hourly_rate_ngn = None
+            elif isinstance(rate_value, int) and not isinstance(rate_value, bool):
+                if rate_value <= 0:
+                    return JsonResponse(
+                        {"error": "Enter a positive hourly rate in naira."},
+                        status=400,
+                    )
+                enquiry.tutor_hourly_rate_ngn = rate_value
+            elif (
+                isinstance(rate_value, str)
+                and rate_value.strip().isdigit()
+                and int(rate_value.strip()) > 0
+            ):
+                enquiry.tutor_hourly_rate_ngn = int(rate_value.strip())
+            else:
+                return JsonResponse(
+                    {"error": "Enter a positive hourly rate in naira."},
+                    status=400,
+                )
         if "notes" in payload and isinstance(payload["notes"], str):
             enquiry.notes = payload["notes"].strip()
         if "not_proceeding_reason" in payload and isinstance(payload["not_proceeding_reason"], str):

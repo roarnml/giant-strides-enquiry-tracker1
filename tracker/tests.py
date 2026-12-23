@@ -134,18 +134,67 @@ class PublicEnquiryFormTests(TestCase):
         self.assertContains(response, "not in the past")
         self.assertEqual(Enquiry.objects.count(), 0)
 
-    def test_schedule_is_optional(self):
+    def test_selected_subject_requires_a_weekly_schedule(self):
         subject_id = Subject.objects.get(name="Maths").pk
         data = self.submission(
             **{
-                "children-0-preferred_assessment_date": "",
-                "children-0-preferred_assessment_time": "",
                 f"children-0-schedule_{subject_id}_days": [],
             }
         )
         response = self.client.post(reverse("tracker:enquiry_create"), data)
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(Enquiry.objects.get().class_schedule, {})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Choose at least one day and time for Maths.")
+        self.assertEqual(Enquiry.objects.count(), 0)
+
+    def test_every_selected_subject_requires_its_own_weekly_schedule(self):
+        english = Subject.objects.get(name="English")
+        maths = Subject.objects.get(name="Maths")
+        data = self.submission(
+            **{
+                "children-0-subjects": [str(english.pk), str(maths.pk)],
+                f"children-0-schedule_{english.pk}_days": ["tue"],
+                f"children-0-schedule_{english.pk}_tue": "16:00",
+                f"children-0-schedule_{maths.pk}_days": [],
+            }
+        )
+
+        response = self.client.post(reverse("tracker:enquiry_create"), data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Choose at least one day and time for Maths.")
+        self.assertEqual(Enquiry.objects.count(), 0)
+
+    def test_parent_email_is_required(self):
+        response = self.client.post(
+            reverse("tracker:enquiry_create"),
+            self.submission(parent_email=""),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required.")
+        self.assertEqual(Enquiry.objects.count(), 0)
+
+    def test_assessment_time_is_required(self):
+        data = self.submission(
+            **{"children-0-preferred_assessment_time": ""}
+        )
+
+        response = self.client.post(reverse("tracker:enquiry_create"), data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required.")
+        self.assertEqual(Enquiry.objects.count(), 0)
+
+    def test_assessment_date_is_required_with_assessment_time(self):
+        data = self.submission(
+            **{"children-0-preferred_assessment_date": ""}
+        )
+
+        response = self.client.post(reverse("tracker:enquiry_create"), data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required.")
+        self.assertEqual(Enquiry.objects.count(), 0)
 
     def test_referral_source_is_optional_and_saved_for_each_child_enquiry(self):
         response = self.client.post(
@@ -1145,6 +1194,7 @@ class StaffAreaTests(TestCase):
                     "country": "United Kingdom",
                     "status": "assessed",
                     "assessment_date": "2026-11-23",
+                    "tutor_hourly_rate_ngn": "7500",
                     "next_followup": "2026-11-26",
                     "notes": "Followed up via phone, very keen.",
                 }
@@ -1166,8 +1216,27 @@ class StaffAreaTests(TestCase):
         self.assertEqual(enquiry.family.country, "United Kingdom")
         self.assertEqual(enquiry.status, "assessed")
         self.assertEqual(enquiry.assessment_date, date(2026, 11, 23))
+        self.assertEqual(enquiry.tutor_hourly_rate_ngn, 7500)
         self.assertEqual(enquiry.next_followup, date(2026, 11, 26))
         self.assertEqual(enquiry.notes, "Followed up via phone, very keen.")
+        get_response = self.client.get(
+            reverse("staff:staff_enquiry_panel", args=[enquiry.pk])
+        )
+        self.assertEqual(get_response.json()["tutor_hourly_rate_ngn"], 7500)
+
+    def test_clean_edit_modal_rejects_nonpositive_tutor_rate(self):
+        enquiry = self.create_enquiry("Invalid Tutor Rate Child")
+        self.client.force_login(self.staff)
+
+        response = self.client.post(
+            reverse("staff:staff_enquiry_panel", args=[enquiry.pk]),
+            json.dumps({"action": "edit", "tutor_hourly_rate_ngn": "0"}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        enquiry.refresh_from_db()
+        self.assertIsNone(enquiry.tutor_hourly_rate_ngn)
 
     def test_enquiry_in_new_for_five_days_appears_in_followups_due(self):
         five_days_ago = timezone.now() - timedelta(days=5, hours=1)

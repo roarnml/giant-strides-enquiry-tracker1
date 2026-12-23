@@ -55,26 +55,48 @@ class TutorRecruitmentTests(TestCase):
         )
         self.client.force_login(self.user)
 
-    @override_settings(TUTOR_HOURLY_RATE_NGN=5000)
     def test_job_ad_shows_per_subject_schedule_and_monthly_estimate_anonymously(self):
         self.enquiry.class_schedule = {
             str(self.english.pk): {"sat": "16:00", "tue": "16:00"},
             str(self.maths.pk): {"mon": "17:00", "wed": "16:00", "thu": "17:00"},
         }
-        self.enquiry.save(update_fields=("class_schedule",))
+        self.enquiry.tutor_hourly_rate_ngn = 5000
+        self.enquiry.save(
+            update_fields=("class_schedule", "tutor_hourly_rate_ngn")
+        )
 
         message = format_job_ad_message(self.job_ad)
 
         self.assertIn("Online Tutor Opportunity - Nigeria", message)
         self.assertIn("Subjects: Maths, English", message)
-        self.assertIn("English Lessons: 2 day(s) per week", message)
-        self.assertIn("English Schedule: Tue: 16:00, Sat: 16:00", message)
-        self.assertIn("English Earning: ₦40,000 per month", message)
-        self.assertIn("Maths Lessons: 3 day(s) per week", message)
-        self.assertIn("Maths Earning: ₦60,000 per month", message)
+        self.assertIn("• English: Tue: 16:00, Sat: 16:00 | est. ₦40,000/month", message)
+        self.assertIn("• Maths: Mon: 17:00, Wed: 16:00, Thu: 17:00 | est. ₦60,000/month", message)
+        self.assertIn("Tutor rate: ₦5,000/hour", message)
+        self.assertIn("Monthly estimates assume 1-hour lessons over 4 weeks.", message)
         self.assertNotIn(self.enquiry.child_name, message)
         self.assertNotIn("5000", message)
         self.assertNotIn("Student:", message)
+
+    def test_job_ad_uses_staff_entered_class_times_when_weekly_schedule_is_empty(self):
+        self.enquiry.class_schedule = {}
+        self.enquiry.proposed_classes = "Mon & Wed, 4-5pm (UK time)"
+        self.enquiry.tutor_hourly_rate_ngn = 6000
+        self.enquiry.family.country = "United Kingdom"
+        self.enquiry.family.save(update_fields=("country",))
+        self.enquiry.save(
+            update_fields=(
+                "class_schedule",
+                "proposed_classes",
+                "tutor_hourly_rate_ngn",
+            )
+        )
+
+        message = format_job_ad_message(self.job_ad)
+
+        self.assertIn("Schedule: Mon & Wed, 4-5pm (UK time)", message)
+        self.assertIn("Tutor rate: ₦6,000/hour", message)
+        self.assertNotIn("Lessons: Schedule to be confirmed", message)
+        self.assertNotIn("Earning: To be confirmed", message)
 
     def test_public_tutor_application_page_does_not_reveal_student_name(self):
         token = dumps(
@@ -90,6 +112,64 @@ class TutorRecruitmentTests(TestCase):
         self.assertContains(response, self.job_ad.ref_code)
         self.assertNotContains(response, self.enquiry.child_name)
         self.assertNotContains(response, "Student:")
+
+    def test_public_tutor_application_accepts_valid_application(self):
+        token = dumps(
+            {"job_ad_id": self.job_ad.pk},
+            salt="tutor-application-salt",
+        )
+
+        response = self.client.post(
+            reverse("recruitment:tutor_apply", kwargs={"token": token}),
+            {
+                "subject": str(self.maths.pk),
+                "full_name": "New Tutor",
+                "email": "new-tutor@example.test",
+                "whatsapp_number": "+2348012345678",
+                "years_of_experience": "3",
+                "demo_video": "https://example.test/demo",
+                "cv_link": "https://drive.google.com/file/d/example",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "APPLICATION SUCCESSFULLY RECEIVED")
+        application = TutorApplication.objects.get(full_name="New Tutor")
+        self.assertEqual(application.subject, self.maths)
+        self.assertEqual(application.years_of_experience, 3)
+        self.assertEqual(
+            application.cv_link,
+            "https://drive.google.com/file/d/example",
+        )
+        self.assertFalse(application.cv.name)
+
+    def test_public_tutor_application_renders_validation_errors_instead_of_server_error(self):
+        token = dumps(
+            {"job_ad_id": self.job_ad.pk},
+            salt="tutor-application-salt",
+        )
+
+        response = self.client.post(
+            reverse("recruitment:tutor_apply", kwargs={"token": token}),
+            {
+                "subject": str(self.maths.pk),
+                "full_name": "New Tutor",
+                "email": "not-an-email",
+                "whatsapp_number": "+2348012345678",
+                "years_of_experience": "not-a-number",
+                "demo_video": "not-a-url",
+                "cv_link": "not-a-url",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Enter a valid email address.")
+        self.assertContains(response, "Enter a whole number.")
+        self.assertContains(response, "Enter a valid URL.")
+        self.assertEqual(
+            TutorApplication.objects.filter(full_name="New Tutor").count(),
+            0,
+        )
 
     @override_settings(
         DEFAULT_FROM_EMAIL="recruitment@example.test",

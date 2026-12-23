@@ -220,7 +220,7 @@
                         </div>
                         <div class="field field-wide">
                             <fieldset class="subject-fieldset">
-                                <legend>{{ child_form.subjects.label }}</legend>
+                                <legend>{{ child_form.subjects.label }} <span class="required" aria-label="required">*</span></legend>
                                 <details class="subject-picker">
                                     <summary data-subject-picker-summary>Choose subjects</summary>
                                     <label class="help-text" for="subject-search-{{ forloop.counter0 }}">Search available subjects</label>
@@ -252,28 +252,29 @@
                 {% if child_form.other_subjects.errors %}<ul class="error-list">{% for error in child_form.other_subjects.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
                         </div>
                         <div class="field">
-                            <label for="{{ child_form.preferred_assessment_date.id_for_label }}">{{ child_form.preferred_assessment_date.label }}</label>
+                            <label for="{{ child_form.preferred_assessment_date.id_for_label }}">{{ child_form.preferred_assessment_date.label }}{% if child_form.preferred_assessment_date.field.required %} <span class="required" aria-label="required">*</span>{% endif %}</label>
                             {{ child_form.preferred_assessment_date }}
                             {% if child_form.preferred_assessment_date.help_text %}<p class="help-text">{{ child_form.preferred_assessment_date.help_text }}</p>{% endif %}
                             {% if child_form.preferred_assessment_date.errors %}<ul class="error-list">{% for error in child_form.preferred_assessment_date.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
                         </div>
                         <div class="field">
-                            <label for="{{ child_form.preferred_assessment_time.id_for_label }}">{{ child_form.preferred_assessment_time.label }}</label>
+                            <label for="{{ child_form.preferred_assessment_time.id_for_label }}">{{ child_form.preferred_assessment_time.label }}{% if child_form.preferred_assessment_time.field.required %} <span class="required" aria-label="required">*</span>{% endif %}</label>
                             {{ child_form.preferred_assessment_time }}
                             {% if child_form.preferred_assessment_time.help_text %}<p class="help-text">{{ child_form.preferred_assessment_time.help_text }}</p>{% endif %}
                             {% if child_form.preferred_assessment_time.errors %}<ul class="error-list">{% for error in child_form.preferred_assessment_time.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
                         </div>
                         <div class="field field-wide">
-                            <h4>Preferred weekly schedule for each subject</h4>
-                            <p class="schedule-help">Choose a subject to open its weekly schedule. Pick only the days you prefer; a time field appears for each selected day.</p>
+                            <h4>Preferred weekly schedule for each subject <span class="required" aria-label="required">*</span></h4>
+                            <p class="schedule-help">For every listed subject you select, choose at least one day and a start time. You can choose multiple days.</p>
                             <div class="schedule-groups">
                                 {% for group in child_form.subject_schedule_groups %}
                                     <details class="subject-schedule-group" data-subject-schedule-group data-subject-id="{{ group.subject.pk }}" hidden {% if group.days_field.errors %}open{% endif %}>
                                         <summary>
-                                            <span>{{ group.subject.name }}</span>
+                                            <span>{{ group.subject.name }} <span class="required" aria-label="required">*</span></span>
                                             <span class="schedule-selection-count" data-schedule-selection-count>No days selected</span>
                                         </summary>
                                         <div class="subject-schedule-days">
+                                            {% if group.days_field.errors %}<ul class="error-list">{% for error in group.days_field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
                                             {% for row in group.day_rows %}
                                                 <div class="subject-schedule-row" data-schedule-row>
                                                     <label class="schedule-day-choice">{{ row.checkbox.tag }}<span>{{ row.label }}</span></label>

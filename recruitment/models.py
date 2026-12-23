@@ -114,7 +114,8 @@ class TutorApplication(models.Model):
         help_text="Link to Google Drive / YouTube demo video"
     )
 
-    cv = models.FileField(upload_to="tutor_cvs/")
+    cv = models.FileField(upload_to="tutor_cvs/", blank=True)
+    cv_link = models.URLField(null=True, blank=True)
 
     is_approved = models.BooleanField(default=False)
     is_rejected = models.BooleanField(default=False)

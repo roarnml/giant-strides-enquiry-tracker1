@@ -22,6 +22,7 @@ from tracker.google_meet_service import (
 )
 
 from .models import JobAd, TutorApplication, AssessmentReport
+from .forms import TutorApplicationForm
 from .utils import decode_apply_token, decode_report_token
 from .services import send_approval_notifications, send_tutors_email
 from .doc_generator import (
@@ -368,36 +369,29 @@ def tutor_apply(request, token):
         )
 
     available_subjects = job_ad.get_unassigned_subjects()
+    application_form = TutorApplicationForm(
+        subject_queryset=available_subjects,
+    )
 
     if request.method == "POST":
-        subject_id = request.POST.get("subject")
-
-        subject = get_object_or_404(
-            available_subjects,
-            id=subject_id,
+        application_form = TutorApplicationForm(
+            request.POST,
+            request.FILES,
+            subject_queryset=available_subjects,
         )
+        if application_form.is_valid():
+            application = application_form.save(commit=False)
+            application.job_ad = job_ad
+            application.save()
 
-        TutorApplication.objects.create(
-            job_ad=job_ad,
-            subject=subject,
-            full_name=request.POST.get("full_name"),
-            email=request.POST.get("email"),
-            whatsapp_number=request.POST.get("whatsapp_number"),
-            years_of_experience=request.POST.get(
-                "years_of_experience"
-            ),
-            demo_video=request.POST.get("demo_video"),
-            cv=request.FILES.get("cv"),
-        )
-
-        return render(
-            request,
-            "recruitment/apply_success.html",
-            {
-                "job_ad": job_ad,
-                "subject": subject,
-            },
-        )
+            return render(
+                request,
+                "recruitment/apply_success.html",
+                {
+                    "job_ad": job_ad,
+                    "subject": application.subject,
+                },
+            )
 
     return render(
         request,
@@ -405,6 +399,7 @@ def tutor_apply(request, token):
         {
             "job_ad": job_ad,
             "available_subjects": available_subjects,
+            "form": application_form,
         },
     )
 

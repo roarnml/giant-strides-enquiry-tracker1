@@ -49,7 +49,7 @@ class ParentEnquiryForm(forms.Form):
         widget=forms.TextInput(attrs={"placeholder": "With country code, e.g. +234"}),
     )
     parent_email = forms.EmailField(
-        required=False,
+        required=True,
         max_length=254,
         label="Your email address",
         widget=forms.EmailInput(attrs={"placeholder": "name@example.com"}),
@@ -139,15 +139,15 @@ class ChildEnquiryForm(forms.Form):
         widget=forms.TextInput(attrs={"placeholder": "e.g. Year 5"}),
     )
     preferred_assessment_date = forms.DateField(
-        required=False,
+        required=True,
         label="Pick a date for the assessment",
-        help_text="Our team will confirm the exact time with you.",
+        help_text="Choose a date and time that works for you.",
         widget=forms.DateInput(attrs={"type": "date"}),
     )
     preferred_assessment_time = forms.TimeField(
-        required=False,
+        required=True,
         label="Preferred assessment time",
-        help_text="Optional; your local time zone is used.",
+        help_text="Required; your local time zone is used.",
         widget=forms.TimeInput(attrs={"type": "time"}),
     )
     subjects = forms.ModelMultipleChoiceField(
@@ -301,6 +301,11 @@ class ChildEnquiryForm(forms.Form):
         for subject in selected_subjects:
             day_field_name = f"schedule_{subject.pk}_days"
             selected_days = cleaned.get(day_field_name) or []
+            if not selected_days:
+                self.add_error(
+                    day_field_name,
+                    f"Choose at least one day and time for {subject.name}.",
+                )
             subject_schedule = {}
             for day_key, _day_label in DAYS:
                 if day_key not in selected_days:

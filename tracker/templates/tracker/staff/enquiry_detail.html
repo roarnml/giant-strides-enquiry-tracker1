@@ -22,6 +22,7 @@
         <div class="detail-item"><dt class="detail-label">School year</dt><dd class="detail-value">{{ enquiry.school_year }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Assessment day</dt><dd class="detail-value">{{ enquiry.assessment_day|default:"—" }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Preferred classes</dt><dd class="detail-value">{{ enquiry.proposed_classes|default:"—" }}</dd></div>
+        <div class="detail-item"><dt class="detail-label">Tutor hourly rate</dt><dd class="detail-value">{% if enquiry.tutor_hourly_rate_ngn %}₦{{ enquiry.tutor_hourly_rate_ngn }}/hour{% else %}—{% endif %}</dd></div>
         <div class="detail-item"><dt class="detail-label">Assessment date</dt><dd class="detail-value">{{ enquiry.assessment_date|date:"j M Y"|default:"—" }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Assessment time</dt><dd class="detail-value">{{ enquiry.assessment_time|time:"H:i"|default:"—" }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Tutor</dt><dd class="detail-value">{{ enquiry.tutor|default:"—" }}</dd></div>

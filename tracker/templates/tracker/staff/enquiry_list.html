@@ -230,6 +230,10 @@
                 <label for="edit-proposed-classes">Preferred Class Days &amp; Times</label>
                 <input class="form-input" id="edit-proposed-classes" type="text" placeholder="e.g. Mon &amp; Wed 4-5pm">
             </div>
+            <div>
+                <label for="edit-tutor-hourly-rate-ngn">Tutor hourly rate (₦)</label>
+                <input class="form-input" id="edit-tutor-hourly-rate-ngn" type="number" min="1" step="1" placeholder="Enter rate in naira">
+            </div>
             <div class="clean-edit-full">
                 <label>Subjects</label>
                 <div id="edit-subjects" class="subject-tags"></div>
@@ -400,6 +404,7 @@
             document.getElementById("edit-school-year").value = data.school_year || "";
             document.getElementById("edit-assessment-day").value = data.assessment_day || "";
             document.getElementById("edit-proposed-classes").value = data.proposed_classes || "";
+            document.getElementById("edit-tutor-hourly-rate-ngn").value = data.tutor_hourly_rate_ngn || "";
 
             const subjectsWrap = document.getElementById("edit-subjects");
             subjectsWrap.replaceChildren();
@@ -460,6 +465,7 @@
                 school_year: document.getElementById("edit-school-year").value,
                 assessment_day: document.getElementById("edit-assessment-day").value,
                 proposed_classes: document.getElementById("edit-proposed-classes").value,
+                tutor_hourly_rate_ngn: document.getElementById("edit-tutor-hourly-rate-ngn").value,
                 parent_name: document.getElementById("edit-parent-name").value,
                 parent_phone: document.getElementById("edit-parent-phone").value,
                 parent_email: document.getElementById("edit-parent-email").value,

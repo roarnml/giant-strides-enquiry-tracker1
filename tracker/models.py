@@ -192,6 +192,10 @@ class Enquiry(models.Model):
     school_year = models.CharField(max_length=50)
     assessment_day = models.CharField(max_length=100, blank=True)
     proposed_classes = models.CharField(max_length=200, blank=True)
+    tutor_hourly_rate_ngn = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+    )
     reference = models.CharField(max_length=20, blank=True, db_index=True)
     preferred_assessment_date = models.DateField(null=True, blank=True)
     preferred_assessment_time = models.TimeField(null=True, blank=True)
