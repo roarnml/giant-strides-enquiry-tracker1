@@ -610,6 +610,12 @@ def send_tutors_email(subject, message, recipient=None):
     from_email = _get_setting("DEFAULT_FROM_EMAIL")
 
     if not recipient or not from_email:
+        logger.warning(
+            "Email skipped: recipient or sender address is missing "
+            "(recipient_set=%s, from_email_set=%s).",
+            bool(recipient),
+            bool(from_email),
+        )
         return {
             "success": False,
             "provider": "django_email",
@@ -620,6 +626,10 @@ def send_tutors_email(subject, message, recipient=None):
     if recipient.lower().endswith(
         ("@example.com", "@example.org", "@example.net")
     ):
+        logger.warning(
+            "Email skipped: placeholder recipient domain (%s).",
+            recipient.split("@")[-1],
+        )
         return {
             "success": False,
             "provider": "django_email",
@@ -663,6 +673,10 @@ def send_tutors_email(subject, message, recipient=None):
                 "status": "accepted_by_backend",
             }
 
+        logger.warning(
+            "Email backend did not confirm submission (sent_count=%s).",
+            sent_count,
+        )
         return {
             "success": False,
             "provider": "django_email",

@@ -177,6 +177,12 @@ def approve_tutor_view(request, application_id):
         return redirect("recruitment:ads_responded")
 
     except Exception:
+        logger.exception(
+            "Unexpected error while preparing Google Meet link for "
+            "tutor application %s (enquiry %s).",
+            application.pk,
+            enquiry.pk,
+        )
         messages.error(
             request,
             (
@@ -237,6 +243,12 @@ def approve_tutor_view(request, application_id):
             ]
 
         except Exception:
+            logger.exception(
+                "Unexpected error in approval notification workflow for "
+                "tutor application %s (enquiry %s).",
+                application.pk,
+                enquiry.pk,
+            )
             messages.warning(
                 request,
                 "Tutor approval was saved, but the notification workflow "
@@ -244,6 +256,15 @@ def approve_tutor_view(request, application_id):
             )
         else:
             if failed_channels:
+                logger.warning(
+                    "One or more approval notifications failed for "
+                    "tutor application %s (enquiry %s). Failed channels: %s. "
+                    "Results: %s",
+                    application.pk,
+                    enquiry.pk,
+                    ", ".join(failed_channels),
+                    notification_results,
+                )
                 messages.warning(
                     request,
                     (

@@ -2,6 +2,6 @@
   "$schema": "https://railway.com",
   "deploy": {
     "preDeployCommand": "python manage.py migrate --noinput",
-    "startCommand": "python manage.py collectstatic --noinput && gunicorn enquiry_tracker.wsgi"
+    "startCommand": "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn enquiry_tracker.wsgi"
   }
 }
