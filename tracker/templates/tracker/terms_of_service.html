@@ -1,0 +1,81 @@
+{% extends "tracker/base.html" %}
+
+{% block title %}Terms of Service{% endblock %}
+
+{% block extra_styles %}
+    .legal-card { max-width: 820px; margin: 0 auto; }
+    .legal-meta { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+    .legal-section { margin-top: 26px; }
+    .legal-section h2 { margin: 0 0 10px; font-size: 19px; color: var(--text); }
+    .legal-section p, .legal-section li { color: var(--text); font-size: 15px; line-height: 1.7; }
+    .legal-section ul { margin: 8px 0 0; padding-left: 20px; }
+    .legal-section li { margin-bottom: 6px; }
+    .legal-back { margin-top: 32px; }
+{% endblock %}
+
+{% block content %}
+<section class="content-card legal-card">
+    <h1 class="page-heading">Terms of Service</h1>
+    <p class="legal-meta">Last updated: December 24, 2026 &middot; Giant Strides Online School</p>
+
+    <div class="legal-section">
+        <h2>1. Acceptance of Terms</h2>
+        <p>By accessing <strong>https://giantstridesenrollment.com</strong> or submitting an enquiry or tutor application to Giant Strides Online School ("Giant Strides", "we", "our", "us"), you agree to these Terms of Service and our <a href="{% url 'tracker:privacy_policy' %}">Privacy Policy</a>. If you do not agree, please do not use this website.</p>
+    </div>
+
+    <div class="legal-section">
+        <h2>2. Our Services</h2>
+        <p>Giant Strides provides online tutoring coordination, initial academic assessments, progress reporting, and tutor recruitment services. Submitting an enquiry requests contact from our team and does not automatically create a confirmed lesson booking until schedules and arrangements are agreed.</p>
+    </div>
+
+    <div class="legal-section">
+        <h2>3. Parent and Guardian Responsibilities</h2>
+        <ul>
+            <li>Provide accurate, current contact details and student information when submitting an enquiry.</li>
+            <li>Ensure that you are the parent or legal guardian authorized to submit information on behalf of any student under 18.</li>
+            <li>Supervise younger learners' safe access to scheduled online assessment and tutoring sessions.</li>
+        </ul>
+    </div>
+
+    <div class="legal-section">
+        <h2>4. Assessments, Scheduling, and Online Sessions</h2>
+        <p>Preferred assessment dates, times, and weekly schedules submitted through our form are subject to tutor availability and confirmation by Giant Strides. Online sessions may be hosted via Google Meet using links issued to parents and assigned tutors.</p>
+    </div>
+
+    <div class="legal-section">
+        <h2>5. Tutor Applications</h2>
+        <p>Applicants agree to provide truthful information regarding qualifications, experience, demo videos, and CVs. Giant Strides reserves the right to review, approve, or decline any application at its sole discretion.</p>
+    </div>
+
+    <div class="legal-section">
+        <h2>6. Acceptable Use</h2>
+        <p>You agree not to misuse the website, submit false or unlawful content, interfere with platform security or availability, or attempt unauthorized access to staff accounts or private student records.</p>
+    </div>
+
+    <div class="legal-section">
+        <h2>7. Intellectual Property</h2>
+        <p>All branding, logos, text, templates, and website content on Giant Strides' platform are owned by or licensed to Giant Strides Online School and may not be copied or redistributed without prior written permission.</p>
+    </div>
+
+    <div class="legal-section">
+        <h2>8. Limitation of Liability</h2>
+        <p>We strive to keep our platform accurate, secure, and available, but services are provided on an "as is" basis. To the fullest extent permitted by law, Giant Strides is not liable for indirect or consequential damages arising from use of the site, third-party outages, or scheduling delays.</p>
+    </div>
+
+    <div class="legal-section">
+        <h2>9. Changes to These Terms</h2>
+        <p>We may update these Terms of Service from time to time. Continued use of the website after updates are posted constitutes acceptance of the revised terms.</p>
+    </div>
+
+    <div class="legal-section">
+        <h2>10. Contact Us</h2>
+        <p>For questions about these Terms of Service, please contact us at <a href="mailto:giantstridesonlineschool1@gmail.com">giantstridesonlineschool1@gmail.com</a>.</p>
+    </div>
+
+    <p class="legal-back">
+        <a href="{% url 'tracker:enquiry_create' %}">&larr; Back to Enquiry Form</a>
+        &nbsp;&middot;&nbsp;
+        <a href="{% url 'tracker:privacy_policy' %}">Privacy Policy</a>
+    </p>
+</section>
+{% endblock %}

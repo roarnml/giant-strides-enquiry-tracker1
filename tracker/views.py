@@ -143,6 +143,8 @@ def enquiry_create(request):
                             parent_data.get("time_zone", ""),
                             child.get("subjects", []),
                         ),
+                        accepted_terms=bool(parent_data.get("accepted_terms")),
+                        accepted_policy=bool(parent_data.get("accepted_policy")),
                         submission_ref=submission_ref,
                     )
                     enquiry.change_status("new")
@@ -198,3 +200,11 @@ def thank_you(request):
         "tracker/thank_you.html",
         {"names_display": names_display},
     )
+
+
+def privacy_policy(request):
+    return render(request, "tracker/privacy_policy.html")
+
+
+def terms_of_service(request):
+    return render(request, "tracker/terms_of_service.html")

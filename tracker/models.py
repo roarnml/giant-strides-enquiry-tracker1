@@ -211,6 +211,8 @@ class Enquiry(models.Model):
     last_contacted = models.DateField(null=True, blank=True)
     next_followup = models.DateField(null=True, blank=True)
     notes = models.TextField(blank=True)
+    accepted_terms = models.BooleanField(default=False)
+    accepted_policy = models.BooleanField(default=False)
     is_archived = models.BooleanField(default=False, db_index=True)
     archived_at = models.DateTimeField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)

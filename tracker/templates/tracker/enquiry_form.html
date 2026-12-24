@@ -140,6 +140,35 @@
     .subject-picker .subject-options .other-subject-toggle .subject-tip:hover .subject-tip-text,
     .subject-picker .subject-options .other-subject-toggle .subject-tip:focus .subject-tip-text { display: block; }
     .subject-tip:hover .subject-tip-text, .subject-tip:focus .subject-tip-text { display: block; }
+    .consent-group {
+        display: grid;
+        gap: 10px;
+        margin: 22px 0 8px;
+        padding: 16px;
+        border: 1px solid #d9e2f1;
+        border-radius: 12px;
+        background: #f8faff;
+    }
+    .consent-item { display: block; }
+    .consent-label {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin: 0;
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.5;
+        cursor: pointer;
+    }
+    .consent-label input[type="checkbox"] {
+        flex: 0 0 18px;
+        width: 18px;
+        height: 18px;
+        margin: 2px 0 0;
+        accent-color: var(--blue);
+    }
+    .consent-label a { color: var(--blue); font-weight: 600; text-decoration: underline; }
     @media (max-width: 540px) {
         .subject-schedule-days { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 9px; }
         .subject-schedule-row { padding: 8px; }
@@ -293,6 +322,26 @@
             {% endfor %}
         </div>
 
+        <div class="consent-group">
+            <div class="consent-item">
+                <label class="consent-label" for="{{ parent_form.accepted_terms.id_for_label }}">
+                    {{ parent_form.accepted_terms }}
+                    <span>I have read and agree to the <a href="{% url 'tracker:terms_of_service' %}" target="_blank" rel="noopener">Terms of Service</a> <span class="required" aria-label="required">*</span></span>
+                </label>
+                {% if parent_form.accepted_terms.errors %}
+                    <ul class="error-list">{% for error in parent_form.accepted_terms.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+            <div class="consent-item">
+                <label class="consent-label" for="{{ parent_form.accepted_policy.id_for_label }}">
+                    {{ parent_form.accepted_policy }}
+                    <span>I have read and agree to the <a href="{% url 'tracker:privacy_policy' %}" target="_blank" rel="noopener">Privacy Policy</a> <span class="required" aria-label="required">*</span></span>
+                </label>
+                {% if parent_form.accepted_policy.errors %}
+                    <ul class="error-list">{% for error in parent_form.accepted_policy.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+        </div>
         <div class="honeypot-field" aria-hidden="true">
             <label for="{{ honeypot_field.id_for_label }}">Leave this field empty</label>
             {{ honeypot_field }}

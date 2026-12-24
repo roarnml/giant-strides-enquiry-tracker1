@@ -86,6 +86,20 @@ class ParentEnquiryForm(forms.Form):
         label="Number of children",
         widget=forms.Select(attrs={"class": "form-input child-count-select"}),
     )
+    accepted_terms = forms.BooleanField(
+        required=True,
+        label="I have read and agree to the Terms of Service",
+        error_messages={
+            "required": "Please confirm that you have read and agree to the Terms of Service.",
+        },
+    )
+    accepted_policy = forms.BooleanField(
+        required=True,
+        label="I have read and agree to the Privacy Policy",
+        error_messages={
+            "required": "Please confirm that you have read and agree to the Privacy Policy.",
+        },
+    )
     website = forms.CharField(
         required=False,
         label="",
@@ -115,7 +129,7 @@ class ParentEnquiryForm(forms.Form):
         if zone_choices and not self.is_bound and not self.initial.get("time_zone"):
             self.initial["time_zone"] = COUNTRY_TIME_ZONES[country_name][0]
         for name, field in self.fields.items():
-            if name not in {"child_count", "website"}:
+            if name not in {"child_count", "accepted_terms", "accepted_policy", "website"}:
                 field.widget.attrs["class"] = "form-input"
 
     def clean(self):

@@ -33,6 +33,8 @@ class PublicEnquiryFormTests(TestCase):
             "location": "Nigeria",
             "time_zone": "Africa/Lagos",
             "child_count": str(count),
+            "accepted_terms": "on",
+            "accepted_policy": "on",
             "website": "",
             "children-TOTAL_FORMS": str(count),
             "children-INITIAL_FORMS": "0",

@@ -520,6 +520,21 @@
             .detail-grid { grid-template-columns: 1fr; gap: 16px; }
             .staff-page .header-inner { padding: 10px 16px; }
         }
+        .site-footer {
+            padding: 20px 24px 34px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+        .site-footer-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 20px;
+            margin-bottom: 6px;
+        }
+        .site-footer a { color: var(--blue); text-decoration: none; font-weight: 500; }
+        .site-footer a:hover { text-decoration: underline; }
         {% block extra_styles %}{% endblock %}
     </style>
 </head>
@@ -543,6 +558,14 @@
         {% endif %}
         {% block content %}{% endblock %}
     </main>
+    <footer class="site-footer">
+        <nav class="site-footer-links" aria-label="Legal and site links">
+            <a href="{% url 'tracker:enquiry_create' %}">Home</a>
+            <a href="{% url 'tracker:privacy_policy' %}">Privacy Policy</a>
+            <a href="{% url 'tracker:terms_of_service' %}">Terms of Service</a>
+        </nav>
+        <div>&copy; {% now "Y" %} Giant Strides Online School. All rights reserved.</div>
+    </footer>
     {% endblock %}
 </body>
 </html>
