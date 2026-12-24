@@ -206,3 +206,14 @@ def get_google_calendar_service():
         credentials=credentials,
         cache_discovery=False,
     )
+
+
+def get_gmail_service():
+    credentials = load_google_credentials()
+
+    return build(
+        "gmail",
+        "v1",
+        credentials=credentials,
+        cache_discovery=False,
+    )

@@ -581,7 +581,10 @@ GOOGLE_OAUTH_REDIRECT_URI = os.getenv(
 
 GOOGLE_OAUTH_SCOPE = os.getenv(
     "GOOGLE_OAUTH_SCOPE",
-    "https://www.googleapis.com/auth/calendar.events.owned",
+    (
+        "https://www.googleapis.com/auth/calendar.events.owned "
+        "https://www.googleapis.com/auth/gmail.send"
+    ),
 )
 
 GOOGLE_CALENDAR_ACCOUNT_EMAIL = os.getenv(
