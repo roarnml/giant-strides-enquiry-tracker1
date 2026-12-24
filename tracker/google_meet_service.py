@@ -1,8 +1,10 @@
 
+import logging
 import time
 import uuid
 from datetime import timedelta
 
+from django.core.exceptions import ImproperlyConfigured
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -10,6 +12,9 @@ from googleapiclient.errors import HttpError
 
 from .google_calendar_auth import get_google_calendar_service
 from .models import Enquiry, StudentMeeting
+
+
+logger = logging.getLogger(__name__)
 
 
 CONFERENCE_POLL_ATTEMPTS = 10
@@ -304,8 +309,18 @@ def get_or_create_student_meeting(enquiry):
     except MeetingGenerationError:
         raise
 
+    except ImproperlyConfigured as exc:
+        logger.error("Google Calendar configuration error: %s", exc)
+
+        raise MeetingGenerationError(str(exc)) from exc
+
     except HttpError as exc:
         status_code = getattr(exc.resp, "status", "unknown")
+        logger.exception(
+            "Google Calendar API request failed (HTTP %s) for enquiry %s.",
+            status_code,
+            enquiry.pk,
+        )
 
         raise MeetingGenerationError(
             "Google Calendar API request failed "
@@ -313,6 +328,11 @@ def get_or_create_student_meeting(enquiry):
         ) from exc
 
     except Exception as exc:
+        logger.exception(
+            "Unexpected error while generating Google Meet link for enquiry %s.",
+            enquiry.pk,
+        )
+
         raise MeetingGenerationError(
             "An unexpected error occurred while generating "
             "the student's Google Meet link."

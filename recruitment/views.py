@@ -24,7 +24,11 @@ from tracker.google_meet_service import (
 from .models import JobAd, TutorApplication, AssessmentReport
 from .forms import TutorApplicationForm
 from .utils import decode_apply_token, decode_report_token
-from .services import send_approval_notifications, send_tutors_email
+from .services import (
+    DEFAULT_TUTOR_HOURLY_RATE_NGN,
+    send_approval_notifications,
+    send_tutors_email,
+)
 from .doc_generator import (
     generate_student_report_docx,
     generate_student_report_pdf,
@@ -393,6 +397,10 @@ def tutor_apply(request, token):
                 },
             )
 
+    tutor_hourly_rate_ngn = (
+        job_ad.enquiry.tutor_hourly_rate_ngn or DEFAULT_TUTOR_HOURLY_RATE_NGN
+    )
+
     return render(
         request,
         "recruitment/tutor_apply.html",
@@ -400,6 +408,7 @@ def tutor_apply(request, token):
             "job_ad": job_ad,
             "available_subjects": available_subjects,
             "form": application_form,
+            "tutor_hourly_rate_ngn": f"{tutor_hourly_rate_ngn:,}",
         },
     )
 

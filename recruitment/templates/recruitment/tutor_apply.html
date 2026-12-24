@@ -51,7 +51,7 @@
       <div><dt>Class</dt><dd>{{ job_ad.enquiry.school_year|default:"To be confirmed" }}</dd></div>
       <div><dt>Country</dt><dd>{{ job_ad.enquiry.family.country|default:"Online" }}</dd></div>
       <div><dt>Schedule</dt><dd>{{ job_ad.enquiry.proposed_classes|default:"To be confirmed" }}</dd></div>
-      <div><dt>Tutor rate</dt><dd>{% if job_ad.enquiry.tutor_hourly_rate_ngn %}₦{{ job_ad.enquiry.tutor_hourly_rate_ngn }} per hour{% else %}To be confirmed{% endif %}</dd></div>
+      <div><dt>Tutor rate</dt><dd>₦{{ tutor_hourly_rate_ngn|default:"5,000" }} per hour</dd></div>
       <div style="grid-column: 1 / -1;">
         <dt>Subjects</dt>
         <dd>

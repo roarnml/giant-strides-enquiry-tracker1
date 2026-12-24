@@ -31,6 +31,8 @@ CONSOLE_EMAIL_BACKEND = (
 
 REQUIRED_AD_CHANNELS = ("whatsapp", "telegram")
 
+DEFAULT_TUTOR_HOURLY_RATE_NGN = 5000
+
 
 # =============================================================
 # GENERAL HELPERS
@@ -295,7 +297,8 @@ def format_job_ad_message(job_ad, subjects_queryset=None):
         "sun": "Sun",
     }
     subject_details = []
-    hourly_rate = enquiry.tutor_hourly_rate_ngn
+    rate_details = []
+    hourly_rate = enquiry.tutor_hourly_rate_ngn or DEFAULT_TUTOR_HOURLY_RATE_NGN
     for subject in subjects:
         schedule = _schedule_for_subject(enquiry.class_schedule, subject)
         scheduled_days = [
@@ -308,13 +311,12 @@ def format_job_ad_message(job_ad, subjects_queryset=None):
                 f"{day_labels[day]}: {lesson_time}"
                 for day, lesson_time in scheduled_days
             )
-            detail = f"• {subject.name}: {schedule_text}"
-            if hourly_rate:
-                monthly_earning = len(scheduled_days) * hourly_rate * 4
-                detail += f" | est. ₦{monthly_earning:,}/month"
-            else:
-                detail += f" | {len(scheduled_days)} day(s)/week"
-            subject_details.append(detail)
+            days_per_week = len(scheduled_days)
+            subject_details.append(
+                f"• {subject.name}: {schedule_text} | {days_per_week} day(s)/week"
+            )
+            monthly_earning = hourly_rate * days_per_week * 4
+            rate_details.append(f"• {subject.name}: ₦{monthly_earning:,}/month")
 
     family = enquiry.family
     country = getattr(family, "country", None) or "International"
@@ -336,18 +338,18 @@ def format_job_ad_message(job_ad, subjects_queryset=None):
         lines.append(
             f"Schedule: {enquiry.proposed_classes or 'To be confirmed'}"
         )
-    lines.extend(
-        (
-            "",
-            (
-                f"Tutor rate: ₦{hourly_rate:,}/hour"
-                if hourly_rate
-                else "Tutor rate: To be confirmed"
-            ),
+    if rate_details:
+        lines.extend(("", "Tutor rate:"))
+        lines.extend(rate_details)
+        if len(rate_details) < len(subjects):
+            lines.append(
+                f"• Other subjects: ₦{hourly_rate:,}/hour (schedule to be confirmed)"
+            )
+        lines.append(
+            f"Calculated at ₦{hourly_rate:,}/hour (1-hour lessons over 4 weeks)."
         )
-    )
-    if subject_details and hourly_rate:
-        lines.append("Monthly estimates assume 1-hour lessons over 4 weeks.")
+    else:
+        lines.extend(("", f"Tutor rate: ₦{hourly_rate:,}/hour"))
     lines.extend(("", f"Apply: {apply_link}"))
     return "\n".join(lines)
 
@@ -490,9 +492,11 @@ def send_whatsapp_message(chat_id, text):
 # =============================================================
 
 def send_telegram_message(chat_id, text):
-    bot_token = _get_setting("TELEGRAM_BOT_TOKEN")
+    raw_token = _get_setting("TELEGRAM_BOT_TOKEN")
+    bot_token = str(raw_token).strip() if raw_token is not None else ""
+    normalized_chat_id = str(chat_id).strip() if chat_id is not None else ""
 
-    if not bot_token or not chat_id:
+    if not bot_token or not normalized_chat_id:
         return {
             "success": False,
             "provider": "telegram",
@@ -514,7 +518,7 @@ def send_telegram_message(chat_id, text):
     )
 
     payload = {
-        "chat_id": chat_id,
+        "chat_id": normalized_chat_id,
         "text": text,
     }
 
@@ -525,21 +529,23 @@ def send_telegram_message(chat_id, text):
             timeout=TELEGRAM_TIMEOUT,
         )
 
-        response.raise_for_status()
-
         try:
             response_data = response.json()
         except ValueError:
             response_data = {}
 
-        if response_data.get("ok") is not True:
-            description = response_data.get(
-                "description",
-                "Telegram did not accept the message.",
+        if not response.ok or response_data.get("ok") is not True:
+            description = (
+                response_data.get("description")
+                or f"Telegram returned HTTP {response.status_code}."
             )
+            error_code = response_data.get("error_code", response.status_code)
 
-            logger.warning(
-                "Telegram rejected a recruitment announcement: %s",
+            logger.error(
+                "Telegram rejected a recruitment announcement "
+                "(HTTP %s, code %s): %s",
+                response.status_code,
+                error_code,
                 description,
             )
 
@@ -548,6 +554,7 @@ def send_telegram_message(chat_id, text):
                 "provider": "telegram",
                 "status": "rejected",
                 "error": description,
+                "http_status": response.status_code,
             }
 
         message_id = (

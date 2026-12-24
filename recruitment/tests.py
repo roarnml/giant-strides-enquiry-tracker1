@@ -10,7 +10,7 @@ from django.urls import reverse
 from tracker.models import Enquiry, Family, Subject
 
 from .models import JobAd, TutorApplication
-from .services import format_job_ad_message
+from .services import format_job_ad_message, send_telegram_message
 
 
 class TutorRecruitmentTests(TestCase):
@@ -69,13 +69,74 @@ class TutorRecruitmentTests(TestCase):
 
         self.assertIn("Online Tutor Opportunity - Nigeria", message)
         self.assertIn("Subjects: Maths, English", message)
-        self.assertIn("• English: Tue: 16:00, Sat: 16:00 | est. ₦40,000/month", message)
-        self.assertIn("• Maths: Mon: 17:00, Wed: 16:00, Thu: 17:00 | est. ₦60,000/month", message)
-        self.assertIn("Tutor rate: ₦5,000/hour", message)
-        self.assertIn("Monthly estimates assume 1-hour lessons over 4 weeks.", message)
+        self.assertIn("• English: Tue: 16:00, Sat: 16:00 | 2 day(s)/week", message)
+        self.assertIn("• Maths: Mon: 17:00, Wed: 16:00, Thu: 17:00 | 3 day(s)/week", message)
+        self.assertIn("Tutor rate:\n• Maths: ₦60,000/month\n• English: ₦40,000/month", message)
+        self.assertIn(
+            "Calculated at ₦5,000/hour (1-hour lessons over 4 weeks).",
+            message,
+        )
         self.assertNotIn(self.enquiry.child_name, message)
         self.assertNotIn("5000", message)
         self.assertNotIn("Student:", message)
+
+    def test_job_ad_defaults_to_5000_hourly_rate_when_enquiry_rate_is_unset(self):
+        self.enquiry.class_schedule = {
+            str(self.english.pk): {"mon": "18:00"},
+            str(self.maths.pk): {"tue": "18:00"},
+        }
+        self.enquiry.tutor_hourly_rate_ngn = None
+        self.enquiry.save(
+            update_fields=("class_schedule", "tutor_hourly_rate_ngn")
+        )
+
+        message = format_job_ad_message(self.job_ad)
+
+        self.assertIn("• English: Mon: 18:00 | 1 day(s)/week", message)
+        self.assertIn("• Maths: Tue: 18:00 | 1 day(s)/week", message)
+        self.assertIn(
+            "Tutor rate:\n• Maths: ₦20,000/month\n• English: ₦20,000/month",
+            message,
+        )
+        self.assertIn(
+            "Calculated at ₦5,000/hour (1-hour lessons over 4 weeks).",
+            message,
+        )
+        self.assertNotIn("To be confirmed", message)
+
+    @override_settings(TELEGRAM_BOT_TOKEN=" 123456:secret-token ")
+    @patch("recruitment.services.requests.post")
+    def test_send_telegram_message_logs_api_description_on_400(self, post_mock):
+        response = type(
+            "Response",
+            (),
+            {
+                "ok": False,
+                "status_code": 400,
+                "json": lambda self: {
+                    "ok": False,
+                    "error_code": 400,
+                    "description": "Bad Request: chat not found",
+                },
+            },
+        )()
+        post_mock.return_value = response
+
+        with self.assertLogs("recruitment.services", level="ERROR") as logs:
+            result = send_telegram_message(" -1001234567890 ", "Test ad")
+
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status"], "rejected")
+        self.assertEqual(result["http_status"], 400)
+        self.assertEqual(result["error"], "Bad Request: chat not found")
+        self.assertEqual(post_mock.call_args.kwargs["json"]["chat_id"], "-1001234567890")
+        self.assertIn(
+            "https://api.telegram.org/bot123456:secret-token/sendMessage",
+            post_mock.call_args.args[0],
+        )
+        log_output = "\n".join(logs.output)
+        self.assertIn("Bad Request: chat not found", log_output)
+        self.assertNotIn("secret-token", log_output)
 
     def test_job_ad_uses_staff_entered_class_times_when_weekly_schedule_is_empty(self):
         self.enquiry.class_schedule = {}
@@ -110,6 +171,7 @@ class TutorRecruitmentTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.job_ad.ref_code)
+        self.assertContains(response, "₦5,000 per hour")
         self.assertNotContains(response, self.enquiry.child_name)
         self.assertNotContains(response, "Student:")
 

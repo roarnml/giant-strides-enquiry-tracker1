@@ -414,3 +414,12 @@ class StudentMeeting(models.Model):
 
     def __str__(self):
         return f"Google Meet - {self.enquiry.child_name}"
+
+
+class GoogleCalendarToken(models.Model):
+    account_email = models.EmailField(unique=True)
+    token_json = models.TextField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Google Calendar Token - {self.account_email}"
