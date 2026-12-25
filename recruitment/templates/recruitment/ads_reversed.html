@@ -393,7 +393,7 @@
 
 
     <!-- REVERSAL HISTORY -->
-    <div class="gs-card">
+    <div class="gs-card gs-card-flat-mobile">
 
         <div class="gs-card-header gs-reversed-card-header">
 
@@ -415,9 +415,9 @@
         </div>
 
 
-        <div class="gs-reversed-table-wrap">
+        <div class="gs-table-wrapper gs-card-wrapper gs-reversed-table-wrap" style="border:0; border-radius:0;">
 
-            <table class="gs-table gs-reversed-table">
+            <table class="gs-table gs-responsive-table gs-reversed-table">
 
                 <thead>
                     <tr>
@@ -439,7 +439,7 @@
                     <tr>
 
                         <!-- REFERENCE -->
-                        <td>
+                        <td data-label="Reference">
                             <span class="gs-reversed-reference">
                                 {{ ad.ref_code }}
                             </span>
@@ -451,7 +451,7 @@
 
 
                         <!-- STUDENT -->
-                        <td>
+                        <td data-label="Student">
                             <div class="gs-reversed-student">
                                 {{ ad.enquiry.child_name }}
                             </div>
@@ -463,7 +463,7 @@
 
 
                         <!-- LAST DISPATCH RECORD -->
-                        <td>
+                        <td data-label="Last Dispatch Record">
                             {% if ad.last_sent_at %}
 
                                 <div class="gs-reversed-date">
@@ -485,7 +485,7 @@
 
 
                         <!-- REVERSAL TIMESTAMP -->
-                        <td>
+                        <td data-label="Reversed At">
                             {% if ad.reversed_at %}
 
                                 <div class="gs-reversed-date">
@@ -507,7 +507,7 @@
 
 
                         <!-- REVERSAL REASON -->
-                        <td>
+                        <td data-label="Reversal Reason">
                             {% if ad.reversal_reason %}
 
                                 <div class="gs-reversed-reason">
@@ -525,7 +525,7 @@
 
 
                         <!-- APPLICATION COUNT -->
-                        <td>
+                        <td data-label="Responses">
                             <span class="gs-reversed-app-count">
                                 {{ ad.applications.count }}
                                 Response(s)
@@ -534,8 +534,8 @@
 
 
                         <!-- ACTIONS -->
-                        <td>
-                            <div class="gs-reversed-actions">
+                        <td data-label="Actions">
+                            <div class="gs-reversed-actions gs-cell-actions">
 
                                 <a
                                     href="{% url 'recruitment:ads_responded' %}"
@@ -561,7 +561,7 @@
                     {% empty %}
 
                     <tr>
-                        <td colspan="7" class="gs-reversed-empty">
+                        <td colspan="7" class="gs-empty-cell gs-reversed-empty">
 
                             <div class="gs-reversed-empty-icon">
                                 ↩️

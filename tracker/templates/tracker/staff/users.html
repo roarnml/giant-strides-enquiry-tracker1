@@ -20,7 +20,7 @@
 .user-admin-role { display: inline-flex; padding: 4px 9px; color: #14532d; background: #e8f7ed; border-radius: 99px; font-size: 11px; font-weight: 700; }
 .user-admin-role.admin { color: #1740c8; background: #eaf0ff; }
 .user-admin-empty { padding: 26px 16px; color: var(--gs-muted); text-align: center; }
-@media (max-width: 600px) { .user-admin-heading { align-items: flex-start; flex-direction: column; } .user-admin-table { min-width: 600px; } }
+@media (max-width: 767px) { .user-admin-heading { align-items: flex-start; flex-direction: column; } .user-admin-heading .button { width: 100%; text-align: center; } .user-admin-table { min-width: 0; } }
 {% endblock %}
 
 {% block content %}
@@ -40,7 +40,7 @@
 
     <section class="staff-table-panel" aria-label="Staff accounts">
         <div class="user-admin-table-wrap">
-            <table class="user-admin-table">
+            <table class="user-admin-table staff-card-table">
                 <thead>
                     <tr>
                         <th scope="col">Name</th>
@@ -54,10 +54,10 @@
                 <tbody>
                     {% for managed_user in managed_users %}
                         <tr>
-                            <td class="user-admin-name">{{ managed_user.get_full_name|default:"—" }}</td>
-                            <td>{{ managed_user.username }}</td>
-                            <td>{{ managed_user.email|default:"—" }}</td>
-                            <td>
+                            <td data-label="Name" class="user-admin-name">{{ managed_user.get_full_name|default:"—" }}</td>
+                            <td data-label="Username">{{ managed_user.username }}</td>
+                            <td data-label="Email">{{ managed_user.email|default:"—" }}</td>
+                            <td data-label="Access">
                                 {% if managed_user.is_superuser %}
                                     <span class="user-admin-role admin">Administrator</span>
                                 {% elif managed_user.is_active %}
@@ -66,8 +66,8 @@
                                     <span class="user-admin-role">Inactive</span>
                                 {% endif %}
                             </td>
-                            <td>{% if managed_user.last_login %}{{ managed_user.last_login|date:"j M Y, H:i" }}{% else %}Never{% endif %}</td>
-                            <td><a class="button secondary" href="{% url 'staff:staff_user_edit' managed_user.pk %}">Edit profile</a></td>
+                            <td data-label="Last login">{% if managed_user.last_login %}{{ managed_user.last_login|date:"j M Y, H:i" }}{% else %}Never{% endif %}</td>
+                            <td data-label="Manage"><a class="button secondary" href="{% url 'staff:staff_user_edit' managed_user.pk %}">Edit profile</a></td>
                         </tr>
                     {% empty %}
                         <tr><td class="user-admin-empty" colspan="6">No staff accounts were found.</td></tr>

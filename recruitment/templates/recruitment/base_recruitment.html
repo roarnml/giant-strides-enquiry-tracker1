@@ -2,11 +2,6 @@
 {# templates/recruitment/base_recruitment.html #}
 {% extends "tracker/staff/base.html" %}
 
-{% block header_navigation %}
-    {{ block.super }}
-    {% include "recruitment/includes/rec_nav.html" %}
-{% endblock %}
-
 {% block content %}
 
 <style>
@@ -45,13 +40,110 @@
 }
 
 .gs-container {
-    width: min(100% - 40px, 1440px);
-    margin: 30px auto;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
     color: var(--gs-text);
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont,
                  "Segoe UI", sans-serif;
     font-size: 14px;
     line-height: 1.6;
+}
+
+/* Recruitment sub-navigation pill bar */
+
+.gs-rec-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 22px;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid var(--gs-border);
+    border-radius: 14px;
+    box-shadow: var(--gs-shadow);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+}
+
+.gs-rec-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.gs-nav-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    color: #475569;
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.gs-nav-pill:hover {
+    background: #f1f5ff;
+    color: var(--gs-primary);
+}
+
+.gs-nav-pill.active {
+    background: var(--gs-primary);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(23, 64, 200, 0.22);
+}
+
+.gs-nav-icon {
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
+.gs-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 750;
+    line-height: 1;
+}
+
+.gs-badge-blue {
+    background: #e0e7ff;
+    color: #1e40af;
+}
+
+.gs-badge-amber {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.gs-badge-green {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.gs-nav-pill.active .gs-badge {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+}
+
+/* Tag list helper */
+.gs-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
 }
 
 /* Typography */
@@ -638,11 +730,130 @@
     }
 }
 
+@media (max-width: 960px) {
+    /* Transform recruitment data tables into clean stacked record cards */
+    .gs-table-wrapper.gs-card-wrapper {
+        overflow: visible;
+        border: 0;
+        background: transparent;
+    }
+
+    .gs-responsive-table {
+        min-width: 0 !important;
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 12px;
+    }
+
+    .gs-responsive-table thead {
+        display: none;
+    }
+
+    .gs-responsive-table tbody {
+        display: grid;
+        gap: 12px;
+    }
+
+    .gs-responsive-table tr {
+        display: block;
+        width: 100%;
+        background: #fff;
+        border: 1px solid var(--gs-border);
+        border-radius: 12px;
+        padding: 12px 15px;
+        box-shadow: var(--gs-shadow);
+    }
+
+    .gs-responsive-table tr:hover {
+        background: #fff;
+    }
+
+    .gs-responsive-table td {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        width: 100%;
+        min-width: 0 !important;
+        padding: 8px 0;
+        border-bottom: 1px solid #f1f5f9;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    .gs-responsive-table td:last-child {
+        border-bottom: 0;
+        padding-bottom: 2px;
+        padding-top: 10px;
+    }
+
+    .gs-responsive-table td[data-label]::before {
+        content: attr(data-label);
+        color: #7b879c;
+        font-size: 0.7rem;
+        font-weight: 750;
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        line-height: 1.2;
+    }
+
+    .gs-responsive-table td.gs-empty-cell {
+        display: block;
+        border-bottom: 0;
+        text-align: center;
+        padding: 2rem 1rem;
+    }
+
+    .gs-responsive-table td.gs-empty-cell::before {
+        content: none;
+    }
+
+    .gs-card.gs-card-flat-mobile {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        overflow: visible;
+    }
+
+    .gs-responsive-table .gs-cell-actions {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .gs-responsive-table .gs-cell-actions > *,
+    .gs-responsive-table .gs-cell-actions .gs-btn {
+        flex: 1 1 140px;
+        min-height: 40px;
+    }
+
+    .gs-responsive-table .gs-cell-actions form {
+        display: flex;
+    }
+
+    .gs-responsive-table .gs-cell-actions form .gs-btn {
+        width: 100%;
+    }
+}
+
 @media (max-width: 700px) {
     .gs-container {
-        width: min(100% - 28px, 100%);
-        margin: 20px auto;
-        font-size: 13px;
+        width: 100%;
+        margin: 0 auto;
+        font-size: 13.5px;
+    }
+
+    .gs-rec-nav {
+        margin-bottom: 16px;
+        padding: 5px;
+        border-radius: 12px;
+    }
+
+    .gs-nav-pill {
+        min-height: 38px;
+        padding: 7px 12px;
+        font-size: 0.8rem;
     }
 
     .gs-header {
@@ -749,6 +960,7 @@
 </style>
 
 <div class="gs-container">
+    {% include "recruitment/includes/rec_nav.html" %}
     {% block recruitment_content %}{% endblock %}
 </div>
 

@@ -292,3 +292,39 @@ class TutorRecruitmentTests(TestCase):
         self.assertEqual(self.enquiry.assessment_time, time(16, 30))
         meeting_mock.assert_called_once_with(self.enquiry)
         notifications_mock.assert_called_once_with(self.application)
+
+    def test_admin_recruitment_pages_render_responsive_nav_and_record_labels(self):
+        reversed_enquiry = Enquiry.objects.create(
+            family=self.enquiry.family,
+            child_name="Reversed Student",
+            school_year="Year 6",
+        )
+        JobAd.objects.create(
+            enquiry=reversed_enquiry,
+            status="reversed",
+            reversal_reason="Test reversal",
+        )
+
+        for url_name, expected in (
+            ("recruitment:ads_sent", 'data-label="Subjects Status"'),
+            ("recruitment:ads_responded", 'data-label="Status / Action"'),
+            ("recruitment:ads_reversed", 'data-label="Reversal Reason"'),
+            ("recruitment:student_reports", 'class="gs-rec-nav"'),
+        ):
+            response = self.client.get(reverse(url_name))
+            self.assertEqual(response.status_code, 200, url_name)
+            self.assertContains(response, 'class="gs-rec-nav"')
+            self.assertContains(response, 'class="staff-mobile-topbar"')
+            self.assertContains(response, 'class="staff-bottom-nav"')
+            self.assertContains(response, expected)
+
+        detail_response = self.client.get(
+            reverse("recruitment:student_full_detail", args=[self.enquiry.pk])
+        )
+        self.assertEqual(detail_response.status_code, 200)
+        self.assertContains(detail_response, 'class="gs-rec-nav"')
+        self.assertContains(detail_response, "gs-responsive-table")
+
+        subject_response = self.client.get(reverse("staff:subject_requests"))
+        self.assertEqual(subject_response.status_code, 200)
+        self.assertContains(subject_response, "staff-card-table")

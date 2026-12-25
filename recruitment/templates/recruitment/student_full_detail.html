@@ -4,56 +4,62 @@
 
 {% block recruitment_content %}
 <div class="gs-header">
-  <div>
+  <div class="gs-header-content">
     <h1>🎓 {{ enquiry.child_name }} — Complete Student Record</h1>
     <div class="gs-subtitle">Reference: {{ enquiry.reference }} • Current Status: <strong>{{ enquiry.get_status_display }}</strong></div>
   </div>
-  <div style="display:flex; gap:0.5rem;">
+  <div class="gs-header-actions">
     <a href="{% url 'recruitment:download_report_docx' enquiry.id %}" class="gs-btn gs-btn-primary">⬇️ Download Report (.DOCX)</a>
   </div>
 </div>
 
 <!-- Stage 1: Enquiry & Family Details -->
 <div class="gs-card">
-  <div class="gs-card-header"><strong>1. Initial Enquiry & Family Profile</strong></div>
-  <div class="gs-card-body" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; font-size:0.9rem;">
+  <div class="gs-card-header"><strong>1. Initial Enquiry &amp; Family Profile</strong></div>
+  <div class="gs-card-body" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; font-size:0.9rem; overflow-wrap:anywhere;">
     <div><strong>Parent / Guardian:</strong><br>{{ enquiry.family.parent_name }}</div>
     <div><strong>WhatsApp / Phone:</strong><br>{{ enquiry.family.parent_phone }}</div>
     <div><strong>Email:</strong><br>{{ enquiry.family.parent_email|default:"—" }}</div>
-    <div><strong>Country & Timezone:</strong><br>{{ enquiry.family.country|default:"—" }} ({{ enquiry.time_zone|default:"—" }})</div>
+    <div><strong>Country &amp; Timezone:</strong><br>{{ enquiry.family.country|default:"—" }} ({{ enquiry.time_zone|default:"—" }})</div>
     <div><strong>School Year:</strong><br>{{ enquiry.school_year }}</div>
-    <div><strong>Subjects Requested:</strong><br>{% for s in enquiry.subjects.all %}<span class="gs-tag gs-tag-info">{{ s.name }}</span>{% endfor %}</div>
+    <div><strong>Subjects Requested:</strong><div class="gs-tag-list gs-mt-1">{% for s in enquiry.subjects.all %}<span class="gs-tag gs-tag-info">{{ s.name }}</span>{% endfor %}</div></div>
     <div style="grid-column: 1 / -1;"><strong>Enquiry Notes:</strong><br>{{ enquiry.notes|default:"No notes recorded." }}</div>
   </div>
 </div>
 
 <!-- Stage 2: Assigned Tutors & Assessment Schedule -->
-<div class="gs-card">
-  <div class="gs-card-header"><strong>2. Assigned Tutors & Assessment Sessions</strong></div>
-  <table class="gs-table">
-    <thead>
-      <tr><th>Subject</th><th>Assigned Tutor</th><th>Contact</th><th>Date & Time</th><th>Meeting Link</th></tr>
-    </thead>
-    <tbody>
-      {% for app in approved_apps %}
-      <tr>
-        <td><strong>{{ app.subject.name }}</strong></td>
-        <td>{{ app.full_name }} ({{ app.years_of_experience }} yrs exp)</td>
-        <td>{{ app.whatsapp_number }}<br><small>{{ app.email }}</small></td>
-        <td>{{ app.assessment_date|date:"M d, Y" }} at {{ app.assessment_time|time:"H:i" }}</td>
-        <td><a href="{{ app.assessment_link }}" target="_blank" class="gs-btn gs-btn-outline">Join Link</a></td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="5" style="color:#64748b;">No tutors approved yet.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="gs-card gs-card-flat-mobile">
+  <div class="gs-card-header"><strong>2. Assigned Tutors &amp; Assessment Sessions</strong></div>
+  <div class="gs-table-wrapper gs-card-wrapper" style="border:0; border-radius:0;">
+    <table class="gs-table gs-responsive-table">
+      <thead>
+        <tr><th>Subject</th><th>Assigned Tutor</th><th>Contact</th><th>Date &amp; Time</th><th>Meeting Link</th></tr>
+      </thead>
+      <tbody>
+        {% for app in approved_apps %}
+        <tr>
+          <td data-label="Subject"><strong>{{ app.subject.name }}</strong></td>
+          <td data-label="Assigned Tutor">{{ app.full_name }} ({{ app.years_of_experience }} yrs exp)</td>
+          <td data-label="Contact">{{ app.whatsapp_number }}<div style="color:#64748b; font-size:0.8rem;">{{ app.email }}</div></td>
+          <td data-label="Date &amp; Time">{{ app.assessment_date|date:"M d, Y" }} at {{ app.assessment_time|time:"H:i" }}</td>
+          <td data-label="Meeting Link">
+            <div class="gs-cell-actions">
+              <a href="{{ app.assessment_link }}" target="_blank" rel="noopener noreferrer" class="gs-btn gs-btn-outline">Join Link</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="gs-empty-cell" style="color:#64748b;">No tutors approved yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <!-- Stage 3: Post-Assessment Reports -->
 <div class="gs-card">
   <div class="gs-card-header"><strong>3. Post-Assessment Evaluations</strong></div>
-  <div class="gs-card-body">
+  <div class="gs-card-body" style="overflow-wrap:anywhere;">
     {% for app in approved_apps %}
       <div style="margin-bottom:1.25rem; padding-bottom:1rem; border-bottom:1px solid #e2e8f0;">
         <h4 style="margin:0 0 0.5rem 0; color:#1e3a8a;">{{ app.subject.name }} ({{ app.full_name }})</h4>

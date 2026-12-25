@@ -688,8 +688,20 @@
 }
 
 /* ==========================================
-   MOBILE COMPONENTS
+   MOBILE & TABLET TOP BAR + DRAWER
 ========================================== */
+
+.staff-mobile-topbar {
+    display: none;
+}
+
+.staff-sidebar-backdrop {
+    display: none;
+}
+
+.staff-sidebar-close {
+    display: none;
+}
 
 .staff-bottom-nav {
     display: none;
@@ -700,41 +712,78 @@
 }
 
 .staff-mobile-more-panel {
-    position: absolute;
-    right: 0;
-    bottom: 54px;
-    z-index: 40;
-    min-width: 215px;
+    position: fixed;
+    right: 12px;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    z-index: 60;
+    width: min(260px, calc(100vw - 24px));
+    max-height: min(68dvh, 460px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 8px;
     background: #fff;
     border: 1px solid var(--gs-border);
-    border-radius: 12px;
-    box-shadow: 0 9px 28px #172a3d24;
+    border-radius: 14px;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
 }
 
 .staff-mobile-more-panel a,
 .staff-mobile-more-panel button {
     width: 100%;
-    padding: 11px 10px;
-    display: block;
+    min-height: 40px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     color: #344154;
     background: transparent;
     border: 0;
-    border-radius: 7px;
+    border-radius: 8px;
     text-align: left;
     text-decoration: none;
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
+    font-weight: 550;
+    cursor: pointer;
 }
 
 .staff-mobile-more-panel a:hover,
+.staff-mobile-more-panel a.active,
 .staff-mobile-more-panel button:hover {
     color: var(--gs-primary);
-    background: #f2f5ff;
+    background: #eef3ff;
+}
+
+.staff-mobile-more-panel a.active {
+    font-weight: 700;
+}
+
+.staff-mobile-more-count {
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: #f0f3f7;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
 }
 
 .staff-mobile-more-panel form {
     margin: 0;
+}
+
+.staff-mobile-more-panel button {
+    color: #b91c1c;
+}
+
+.staff-mobile-more-panel button:hover {
+    color: #991b1b;
+    background: #fef2f2;
 }
 
 .staff-mobile-more-panel[hidden] {
@@ -777,20 +826,215 @@
     gap: 8px;
 }
 
+.staff-mobile-badge {
+    position: absolute;
+    top: 4px;
+    right: calc(50% - 20px);
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--gs-primary);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1;
+    border: 2px solid #fff;
+}
+
+.staff-mobile-badge.amber {
+    background: #d97706;
+}
+
 /* ==========================================
-   RESPONSIVE TABLET
+   RESPONSIVE TABLET & DRAWER MODE (<= 1024px)
 ========================================== */
 
-@media (min-width: 768px) and (max-width: 1100px) {
+@media (max-width: 1024px) {
 
-    .staff-sidebar {
-        width: 215px;
+    .staff-mobile-topbar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 35;
+        height: 60px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(255, 255, 255, 0.96);
+        border-bottom: 1px solid var(--gs-border);
+        box-shadow: 0 2px 12px rgba(20, 45, 85, 0.05);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
     }
 
-    .staff-page main.staff-main {
-        width: calc(100% - 215px);
-        margin-left: 215px;
-        padding: 28px 22px 50px;
+    .staff-drawer-trigger {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        flex: 0 0 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--gs-navy);
+        background: #f4f6fa;
+        border: 1px solid var(--gs-border);
+        border-radius: 10px;
+        cursor: pointer;
+    }
+
+    .staff-drawer-trigger:hover,
+    .staff-drawer-trigger:focus-visible {
+        background: #eaf0ff;
+        color: var(--gs-primary);
+        border-color: #c7d6ff;
+    }
+
+    .staff-topbar-brand {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        margin-right: auto;
+    }
+
+    .staff-topbar-brand img {
+        display: block;
+        height: 36px;
+        width: auto;
+        max-width: 155px;
+        object-fit: contain;
+    }
+
+    .staff-topbar-quick {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
+    .staff-topbar-pill {
+        min-height: 34px;
+        padding: 0 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #334155;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+    .staff-topbar-pill.active,
+    .staff-topbar-pill:hover {
+        background: #eaf0ff;
+        color: var(--gs-primary);
+    }
+
+    .staff-topbar-pill-count {
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        background: #fff;
+        color: var(--gs-navy);
+        font-size: 10px;
+        font-weight: 750;
+    }
+
+    .staff-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 55;
+        width: min(295px, 84vw);
+        padding: 16px 14px 24px;
+        transform: translateX(-105%);
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: 0 16px 48px rgba(15, 23, 42, 0.24);
+    }
+
+    body.drawer-open .staff-sidebar {
+        transform: translateX(0);
+    }
+
+    body.drawer-open {
+        overflow: hidden;
+    }
+
+    body.sidebar-collapsed .staff-sidebar {
+        transform: translateX(-105%);
+    }
+
+    body.sidebar-collapsed.drawer-open .staff-sidebar {
+        transform: translateX(0);
+    }
+
+    .staff-sidebar-close {
+        position: absolute;
+        top: 14px;
+        right: 12px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #475569;
+        background: #f1f5f9;
+        border: 0;
+        border-radius: 9px;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .staff-sidebar-close:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .staff-sidebar-brand {
+        margin: 0 42px 20px 6px;
+    }
+
+    .staff-sidebar-brand img {
+        max-height: 48px;
+    }
+
+    .staff-sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(2px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s ease;
+    }
+
+    body.drawer-open .staff-sidebar-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .staff-sidebar-toggle {
+        display: none !important;
+    }
+
+    .staff-page main.staff-main,
+    body.sidebar-collapsed.staff-page main.staff-main {
+        width: 100%;
+        margin: 0;
+        padding: 78px 20px 44px;
     }
 
     .staff-list-heading {
@@ -799,43 +1043,45 @@
 
     .staff-table th,
     .staff-table td {
-        padding: 12px 9px;
+        padding: 12px 10px;
     }
 
     .staff-table {
-        font-size: 12px;
+        font-size: 12.5px;
     }
 }
 
 /* ==========================================
-   RESPONSIVE MOBILE
+   RESPONSIVE MOBILE (<= 767px)
 ========================================== */
 
 @media (max-width: 767px) {
 
-    .staff-sidebar {
+    .staff-topbar-quick {
         display: none;
     }
 
-    .staff-page main.staff-main {
+    .staff-page main.staff-main,
+    body.sidebar-collapsed.staff-page main.staff-main {
         width: 100%;
         margin: 0;
-        padding: 25px 15px 100px;
+        padding: 74px 12px calc(86px + env(safe-area-inset-bottom));
     }
 
     .staff-heading-row {
         align-items: flex-start;
         flex-wrap: wrap;
-        gap: 5px 8px;
+        gap: 6px 8px;
     }
 
     .staff-list-heading {
-        font-size: 22px;
+        font-size: 21px;
     }
 
     .staff-heading-tools {
         width: 100%;
-        margin: 12px 0 0;
+        margin: 10px 0 0;
+        flex-wrap: wrap;
     }
 
     .staff-filters {
@@ -862,6 +1108,7 @@
 
     .staff-filters .form-input {
         width: 100%;
+        font-size: 16px;
     }
 
     .staff-table-wrap {
@@ -912,25 +1159,73 @@
         flex-wrap: wrap;
     }
 
+    /* Mobile card-table utility for staff list pages */
+    .staff-card-table {
+        width: 100%;
+        min-width: 0 !important;
+        border-collapse: separate;
+        border-spacing: 0 10px;
+    }
+    .staff-card-table thead {
+        display: none;
+    }
+    .staff-card-table tbody,
+    .staff-card-table tr,
+    .staff-card-table td {
+        display: block;
+        width: 100%;
+    }
+    .staff-card-table tr {
+        background: #fff;
+        border: 1px solid var(--gs-border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        box-shadow: var(--gs-shadow);
+    }
+    .staff-card-table td {
+        padding: 7px 0 !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0 !important;
+        overflow-wrap: anywhere;
+    }
+    .staff-card-table td:last-child {
+        border-bottom: 0 !important;
+        padding-bottom: 2px !important;
+    }
+    .staff-card-table td[data-label]::before {
+        content: attr(data-label);
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #8290a5;
+    }
+
     /* Mobile bottom navigation */
 
     .staff-bottom-nav {
         position: fixed;
         inset: auto 0 0;
-        z-index: 30;
-        height: 68px;
-        padding: 5px 7px max(5px, env(safe-area-inset-bottom));
+        z-index: 40;
+        height: calc(64px + env(safe-area-inset-bottom));
+        padding: 5px 4px max(5px, env(safe-area-inset-bottom));
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        background: rgba(255,255,255,.97);
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        background: rgba(255, 255, 255, 0.97);
         border-top: 1px solid var(--gs-border);
-        box-shadow: 0 -5px 20px rgba(20,45,85,.05);
+        box-shadow: 0 -6px 24px rgba(20, 45, 85, 0.06);
         backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
     }
 
     .staff-bottom-nav > a,
     .staff-bottom-nav > button,
     .staff-bottom-nav summary {
+        position: relative;
+        min-height: 50px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -939,25 +1234,40 @@
         color: #627083;
         background: transparent;
         border: 0;
+        border-radius: 10px;
         text-decoration: none;
         font: inherit;
         font-size: 10px;
         font-weight: 600;
+        line-height: 1.1;
+        text-align: center;
+        padding: 4px 2px;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .staff-bottom-nav > a span,
+    .staff-bottom-nav summary span {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .staff-bottom-nav svg {
-        width: 19px;
-        height: 19px;
+        width: 20px;
+        height: 20px;
         fill: none;
         stroke: currentColor;
-        stroke-width: 1.8;
+        stroke-width: 1.85;
     }
 
     .staff-bottom-nav .active {
         color: var(--gs-primary);
+        background: #eef3ff;
     }
 
     .staff-mobile-more {
+        display: contents;
         list-style: none;
     }
 
@@ -965,14 +1275,14 @@
         display: none;
     }
 
-    .staff-mobile-more-panel {
-        right: 0;
-        bottom: 58px;
+    .staff-mobile-more[open] summary {
+        color: var(--gs-primary);
+        background: #eef3ff;
     }
 
     .staff-toast {
         right: 12px;
-        bottom: 78px;
+        bottom: calc(76px + env(safe-area-inset-bottom));
         left: 12px;
         text-align: center;
     }
@@ -980,8 +1290,12 @@
     /* Modal */
 
     .clean-edit-dialog {
-        width: 95vw;
+        width: 96vw;
         padding: 18px 16px;
+    }
+
+    .clean-edit-dialog .form-input {
+        font-size: 16px;
     }
 
     .clean-edit-grid {
@@ -995,27 +1309,33 @@
 }
 
 /* ==========================================
-   SMALL MOBILE
+   SMALL MOBILE (<= 380px)
 ========================================== */
 
 @media (max-width: 380px) {
 
-    .staff-page main.staff-main {
-        padding-right: 11px;
-        padding-left: 11px;
+    .staff-page main.staff-main,
+    body.sidebar-collapsed.staff-page main.staff-main {
+        padding-right: 10px;
+        padding-left: 10px;
     }
 
     .staff-list-heading {
-        font-size: 20px;
+        font-size: 19px;
     }
 
     .staff-card-actions .button {
         font-size: 11px;
     }
+
+    .staff-bottom-nav > a,
+    .staff-bottom-nav summary {
+        font-size: 9.5px;
+    }
 }
 
 
-/* Collapsible sidebar */
+/* Collapsible sidebar (desktop only) */
 .staff-sidebar { transition: transform .2s ease; }
 .staff-main { transition: margin-left .2s ease, width .2s ease; }
 .staff-sidebar-toggle {
@@ -1029,8 +1349,6 @@
 body.sidebar-collapsed .staff-sidebar { transform: translateX(-100%); }
 body.sidebar-collapsed .staff-sidebar-toggle { left: 14px; }
 body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0; padding-top: 62px; }
-@media (max-width: 1100px) { .staff-sidebar-toggle { left: 227px; } }
-@media (max-width: 767px) { .staff-sidebar-toggle { display: none; } }
 
 {% endblock %}
 
@@ -1098,17 +1416,69 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
             <circle cx="19" cy="12" r="1"/>
         </symbol>
 
+        <symbol id="nav-menu" viewBox="0 0 24 24">
+            <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>
+        </symbol>
+
+        <symbol id="nav-reverse" viewBox="0 0 24 24">
+            <path d="M9 14 4 9l5-5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 9h10a6 6 0 0 1 0 12h-3" stroke-linecap="round" stroke-linejoin="round"/>
+        </symbol>
+
     </svg>
 
 
     <div class="staff-layout">
 
         <!-- ==================================
-             DESKTOP SIDEBAR
+             MOBILE & TABLET TOP BAR
+        =================================== -->
+        <header class="staff-mobile-topbar" aria-label="Portal header">
+            <button type="button"
+                    class="staff-drawer-trigger"
+                    id="drawerOpenBtn"
+                    aria-label="Open navigation menu"
+                    aria-controls="staffSidebar"
+                    aria-expanded="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#nav-menu"></use></svg>
+            </button>
+
+            <a class="staff-topbar-brand" href="{% url 'staff:staff_list' %}">
+                <img src="{% static 'tracker/logo.png' %}" alt="Giant Strides Online School">
+            </a>
+
+            <div class="staff-topbar-quick" aria-label="Quick recruitment shortcuts">
+                <a class="staff-topbar-pill {% if request.resolver_match.url_name == 'ads_sent' %}active{% endif %}"
+                   href="{% url 'recruitment:ads_sent' %}">
+                    Ads Sent
+                    <span class="staff-topbar-pill-count">{{ ads_sent_count|default:0 }}</span>
+                </a>
+                <a class="staff-topbar-pill {% if request.resolver_match.url_name == 'ads_responded' or request.resolver_match.url_name == 'approve_tutor' %}active{% endif %}"
+                   href="{% url 'recruitment:ads_responded' %}">
+                    Responses
+                    <span class="staff-topbar-pill-count">{{ pending_approvals_count|default:0 }}</span>
+                </a>
+                <a class="staff-topbar-pill {% if request.resolver_match.url_name == 'student_reports' %}active{% endif %}"
+                   href="{% url 'recruitment:student_reports' %}">
+                    Reports
+                </a>
+            </div>
+        </header>
+
+        <div class="staff-sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+        <!-- ==================================
+             DESKTOP SIDEBAR / MOBILE DRAWER
         =================================== -->
 
         <aside class="staff-sidebar"
+               id="staffSidebar"
                aria-label="Staff navigation">
+
+            <button type="button"
+                    class="staff-sidebar-close"
+                    id="drawerCloseBtn"
+                    aria-label="Close navigation menu">&times;</button>
 
             <a class="staff-sidebar-brand"
                href="{% url 'staff:staff_list' %}">
@@ -1279,7 +1649,7 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
                 <!-- ADS SENT -->
 
                 <a href="{% url 'recruitment:ads_sent' %}"
-                   class="staff-sidebar-link">
+                   class="staff-sidebar-link {% if request.resolver_match.url_name == 'ads_sent' %}active{% endif %}">
 
                     <svg><use href="#nav-ads"></use></svg>
 
@@ -1295,7 +1665,7 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
                 <!-- TUTOR RESPONSES -->
 
                 <a href="{% url 'recruitment:ads_responded' %}"
-                   class="staff-sidebar-link">
+                   class="staff-sidebar-link {% if request.resolver_match.url_name == 'ads_responded' or request.resolver_match.url_name == 'approve_tutor' or request.resolver_match.url_name == 'reject_tutor' %}active{% endif %}">
 
                     <svg><use href="#nav-tutor"></use></svg>
 
@@ -1308,20 +1678,36 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
                 </a>
 
 
+                <!-- REVERSED ADS -->
+
+                <a href="{% url 'recruitment:ads_reversed' %}"
+                   class="staff-sidebar-link {% if request.resolver_match.url_name == 'ads_reversed' %}active{% endif %}">
+
+                    <svg><use href="#nav-reverse"></use></svg>
+
+                    <span>Reversed Ads</span>
+
+                </a>
+
+
                 <!-- STUDENT REPORTS -->
 
                 <a href="{% url 'recruitment:student_reports' %}"
-                   class="staff-sidebar-link">
+                   class="staff-sidebar-link {% if request.resolver_match.url_name == 'student_reports' or request.resolver_match.url_name == 'student_full_detail' %}active{% endif %}">
 
                     <svg><use href="#nav-doc"></use></svg>
 
                     <span>Student Reports</span>
 
+                    <span class="staff-sidebar-count">
+                        {{ completed_reports_count|default:0 }}
+                    </span>
+
                 </a>
 
                 {% if request.user.is_superuser %}
                 <a class="staff-sidebar-link
-                    {% if request.resolver_match.url_name == 'staff_users' or request.resolver_match.url_name == 'staff_user_create' %}active{% endif %}"
+                    {% if request.resolver_match.url_name == 'staff_users' or request.resolver_match.url_name == 'staff_user_create' or request.resolver_match.url_name == 'staff_user_edit' %}active{% endif %}"
                    href="{% url 'staff:staff_users' %}">
 
                     <svg><use href="#nav-users"></use></svg>
@@ -1369,10 +1755,51 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
         <script>
         (function () {
             var b = document.body, k = "gsSidebarCollapsed";
+            var desktopToggle = document.getElementById("sidebarToggle");
+            var openBtn = document.getElementById("drawerOpenBtn");
+            var closeBtn = document.getElementById("drawerCloseBtn");
+            var backdrop = document.getElementById("sidebarBackdrop");
+            var sidebar = document.getElementById("staffSidebar");
+
             try { if (localStorage.getItem(k) === "1") b.classList.add("sidebar-collapsed"); } catch (e) {}
-            document.getElementById("sidebarToggle").addEventListener("click", function () {
-                var on = b.classList.toggle("sidebar-collapsed");
-                try { localStorage.setItem(k, on ? "1" : "0"); } catch (e) {}
+            if (desktopToggle) {
+                desktopToggle.addEventListener("click", function () {
+                    var on = b.classList.toggle("sidebar-collapsed");
+                    try { localStorage.setItem(k, on ? "1" : "0"); } catch (e) {}
+                });
+            }
+
+            function setDrawer(open) {
+                b.classList.toggle("drawer-open", open);
+                if (openBtn) openBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                if (open) {
+                    var moreMenu = document.querySelector(".staff-mobile-more[open]");
+                    if (moreMenu) moreMenu.removeAttribute("open");
+                }
+            }
+            if (openBtn) openBtn.addEventListener("click", function () { setDrawer(true); });
+            if (closeBtn) closeBtn.addEventListener("click", function () { setDrawer(false); });
+            if (backdrop) backdrop.addEventListener("click", function () { setDrawer(false); });
+            if (sidebar) {
+                sidebar.addEventListener("click", function (event) {
+                    if (event.target.closest("a")) setDrawer(false);
+                });
+            }
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape") {
+                    setDrawer(false);
+                    var moreMenu = document.querySelector(".staff-mobile-more[open]");
+                    if (moreMenu) moreMenu.removeAttribute("open");
+                }
+            });
+            document.addEventListener("click", function (event) {
+                var moreMenu = document.querySelector(".staff-mobile-more[open]");
+                if (moreMenu && !moreMenu.contains(event.target)) {
+                    moreMenu.removeAttribute("open");
+                }
+            });
+            window.addEventListener("resize", function () {
+                if (window.innerWidth > 1024) setDrawer(false);
             });
         })();
         </script>
@@ -1456,38 +1883,58 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
          aria-label="Mobile staff navigation">
 
 
-        <!-- NEW -->
+        <!-- NEW ENQUIRIES -->
 
         <a class="{% if request.GET.status == 'new' or request.path == '/tracker/' and not request.GET.status %}active{% endif %}"
            href="{% url 'staff:staff_list' %}?status=new">
 
             <svg><use href="#nav-inbox"></use></svg>
 
-            <span>New</span>
+            <span>Enquiries</span>
 
         </a>
 
 
-        <!-- ASSESSED -->
+        <!-- ADS SENT -->
 
-        <a class="{% if request.GET.status == 'assessed' %}active{% endif %}"
-           href="{% url 'staff:staff_list' %}?status=assessed">
+        <a class="{% if request.resolver_match.url_name == 'ads_sent' %}active{% endif %}"
+           href="{% url 'recruitment:ads_sent' %}">
 
-            <svg><use href="#nav-check"></use></svg>
+            <svg><use href="#nav-ads"></use></svg>
 
-            <span>Assessed</span>
+            <span>Ads Sent</span>
+
+            {% if ads_sent_count %}
+                <span class="staff-mobile-badge">{{ ads_sent_count }}</span>
+            {% endif %}
 
         </a>
 
 
-        <!-- STARTED -->
+        <!-- TUTOR RESPONSES -->
 
-        <a class="{% if request.GET.status == 'started' %}active{% endif %}"
-           href="{% url 'staff:staff_list' %}?status=started">
+        <a class="{% if request.resolver_match.url_name == 'ads_responded' or request.resolver_match.url_name == 'approve_tutor' or request.resolver_match.url_name == 'reject_tutor' %}active{% endif %}"
+           href="{% url 'recruitment:ads_responded' %}">
 
-            <svg><use href="#nav-play"></use></svg>
+            <svg><use href="#nav-tutor"></use></svg>
 
-            <span>Started</span>
+            <span>Responses</span>
+
+            {% if pending_approvals_count %}
+                <span class="staff-mobile-badge amber">{{ pending_approvals_count }}</span>
+            {% endif %}
+
+        </a>
+
+
+        <!-- STUDENT REPORTS -->
+
+        <a class="{% if request.resolver_match.url_name == 'student_reports' or request.resolver_match.url_name == 'student_full_detail' %}active{% endif %}"
+           href="{% url 'recruitment:student_reports' %}">
+
+            <svg><use href="#nav-doc"></use></svg>
+
+            <span>Reports</span>
 
         </a>
 
@@ -1496,7 +1943,7 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
 
         <details class="staff-mobile-more">
 
-            <summary>
+            <summary class="{% if request.GET.status == 'assessment_booked' or request.GET.status == 'assessed' or request.GET.status == 'started' or request.GET.status == 'followups_due' or request.GET.status == 'not_proceeding' or request.path == '/tracker/report/' or request.resolver_match.url_name == 'subject_requests' or request.resolver_match.url_name == 'ads_reversed' or request.resolver_match.url_name == 'staff_users' or request.resolver_match.url_name == 'staff_user_create' or request.resolver_match.url_name == 'staff_user_edit' %}active{% endif %}">
 
                 <svg><use href="#nav-more"></use></svg>
 
@@ -1508,74 +1955,68 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
             <div class="staff-mobile-more-panel">
 
 
-                <a href="{% url 'staff:staff_list' %}?status=assessment_booked">
-
-                    Assessment Booked
-
-                    (<span data-nav-count="assessment_booked">
-                        {{ staff_nav_counts.assessment_booked|default:0 }}
-                    </span>)
-
+                <a class="{% if request.GET.status == 'assessment_booked' %}active{% endif %}"
+                   href="{% url 'staff:staff_list' %}?status=assessment_booked">
+                    <span>Assessment Booked</span>
+                    <span class="staff-mobile-more-count" data-nav-count="assessment_booked">{{ staff_nav_counts.assessment_booked|default:0 }}</span>
                 </a>
 
 
-                <a href="{% url 'staff:staff_list' %}?status=followups_due">
-
-                    Follow-ups Due
-
-                    (<span data-nav-count="followups_due">
-                        {{ staff_nav_counts.followups_due|default:0 }}
-                    </span>)
-
+                <a class="{% if request.GET.status == 'assessed' %}active{% endif %}"
+                   href="{% url 'staff:staff_list' %}?status=assessed">
+                    <span>Assessed</span>
+                    <span class="staff-mobile-more-count" data-nav-count="assessed">{{ staff_nav_counts.assessed|default:0 }}</span>
                 </a>
 
 
-                <a href="{% url 'staff:staff_list' %}?status=not_proceeding">
-
-                    Not Proceeding
-
+                <a class="{% if request.GET.status == 'started' %}active{% endif %}"
+                   href="{% url 'staff:staff_list' %}?status=started">
+                    <span>Started</span>
+                    <span class="staff-mobile-more-count" data-nav-count="started">{{ staff_nav_counts.started|default:0 }}</span>
                 </a>
 
 
-                <a href="{% url 'staff:staff_report' %}">
-
-                    Dashboard & Analytics
-
+                <a class="{% if request.GET.status == 'followups_due' %}active{% endif %}"
+                   href="{% url 'staff:staff_list' %}?status=followups_due">
+                    <span>Follow-ups Due</span>
+                    <span class="staff-mobile-more-count" data-nav-count="followups_due">{{ staff_nav_counts.followups_due|default:0 }}</span>
                 </a>
 
-                {% if request.user.is_superuser %}
-                <a href="{% url 'staff:staff_users' %}">
 
-                    User management
-
+                <a class="{% if request.GET.status == 'not_proceeding' %}active{% endif %}"
+                   href="{% url 'staff:staff_list' %}?status=not_proceeding">
+                    <span>Not Proceeding</span>
+                    <span class="staff-mobile-more-count" data-nav-count="not_proceeding">{{ staff_nav_counts.not_proceeding|default:0 }}</span>
                 </a>
-                {% endif %}
+
+
+                <a class="{% if request.path == '/tracker/report/' %}active{% endif %}"
+                   href="{% url 'staff:staff_report' %}">
+                    <span>Dashboard & Analytics</span>
+                </a>
 
 
                 <div class="staff-sidebar-divider"></div>
 
 
-                <a href="{% url 'recruitment:ads_sent' %}">
-
-                    Ads Sent
-                    ({{ ads_sent_count|default:0 }})
-
+                <a class="{% if request.resolver_match.url_name == 'subject_requests' or request.resolver_match.url_name == 'subject_request_action' %}active{% endif %}"
+                   href="{% url 'staff:subject_requests' %}">
+                    <span>Subject Requests</span>
+                    <span class="staff-mobile-more-count">{{ pending_subject_requests_count|default:0 }}</span>
                 </a>
 
 
-                <a href="{% url 'recruitment:ads_responded' %}">
-
-                    Tutor Responses
-                    ({{ pending_approvals_count|default:0 }})
-
+                <a class="{% if request.resolver_match.url_name == 'ads_reversed' %}active{% endif %}"
+                   href="{% url 'recruitment:ads_reversed' %}">
+                    <span>Reversed Ads</span>
                 </a>
 
-
-                <a href="{% url 'recruitment:student_reports' %}">
-
-                    Student Reports
-
+                {% if request.user.is_superuser %}
+                <a class="{% if request.resolver_match.url_name == 'staff_users' or request.resolver_match.url_name == 'staff_user_create' or request.resolver_match.url_name == 'staff_user_edit' %}active{% endif %}"
+                   href="{% url 'staff:staff_users' %}">
+                    <span>User management</span>
                 </a>
+                {% endif %}
 
 
                 <div class="staff-sidebar-divider"></div>

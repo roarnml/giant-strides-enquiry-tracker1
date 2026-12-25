@@ -1,4 +1,3 @@
-
 {% extends "recruitment/base_recruitment.html" %}
 
 {% block title %}Ads Sent{% endblock %}
@@ -6,7 +5,7 @@
 {% block recruitment_content %}
 
 <div class="gs-header">
-    <div>
+    <div class="gs-header-content">
         <h1>📢 Successfully Dispatched Ads</h1>
 
         <div class="gs-subtitle">
@@ -15,106 +14,112 @@
             the 12-hour reminder workflow.
         </div>
     </div>
+
+    <div class="gs-header-actions">
+        <a href="{% url 'recruitment:ads_responded' %}" class="gs-btn gs-btn-primary">
+            Tutor Responses ({{ pending_approvals_count|default:0 }})
+        </a>
+    </div>
 </div>
 
-<div class="gs-card">
-    <table class="gs-table">
-        <thead>
-            <tr>
-                <th>Ref ID</th>
-                <th>Student & Country</th>
-                <th>Subjects Status</th>
-                <th>Last Successful Dispatch</th>
-                <th>12-Hr Auto-Resend</th>
-                <th>Applicants</th>
-            </tr>
-        </thead>
+<div class="gs-card gs-card-flat-mobile">
+    <div class="gs-table-wrapper gs-card-wrapper" style="border:0; border-radius:0;">
+        <table class="gs-table gs-responsive-table">
+            <thead>
+                <tr>
+                    <th>Ref ID</th>
+                    <th>Student &amp; Country</th>
+                    <th>Subjects Status</th>
+                    <th>Last Successful Dispatch</th>
+                    <th>12-Hr Auto-Resend</th>
+                    <th>Applicants</th>
+                </tr>
+            </thead>
 
-        <tbody>
-            {% for ad in ads %}
-            <tr>
-                <td>
-                    <strong>{{ ad.ref_code }}</strong>
-                    <div>
-                        <span class="gs-tag gs-tag-filled">
-                            Successfully Sent
-                        </span>
-                    </div>
-                </td>
+            <tbody>
+                {% for ad in ads %}
+                <tr>
+                    <td data-label="Ref ID">
+                        <strong>{{ ad.ref_code }}</strong>
+                        <div class="gs-mt-1">
+                            <span class="gs-tag gs-tag-filled">
+                                Successfully Sent
+                            </span>
+                        </div>
+                    </td>
 
-                <td>
-                    <strong>{{ ad.enquiry.child_name }}</strong>
+                    <td data-label="Student &amp; Country">
+                        <strong>{{ ad.enquiry.child_name }}</strong>
+                        <div style="color:#64748b; font-size:0.8rem; margin-top:2px;">
+                            {{ ad.enquiry.family.country|default:"Online" }}
+                            • Parent: {{ ad.enquiry.family.parent_name }}
+                        </div>
+                    </td>
 
-                    <br>
+                    <td data-label="Subjects Status">
+                        <div class="gs-tag-list">
+                            {% with unassigned=ad.get_unassigned_subjects %}
+                                {% for sub in ad.enquiry.subjects.all %}
+                                    {% if sub in unassigned %}
+                                        <span class="gs-tag gs-tag-open">
+                                            ⏳ {{ sub.name }} (Vacant)
+                                        </span>
+                                    {% else %}
+                                        <span class="gs-tag gs-tag-filled">
+                                            ✅ {{ sub.name }} (Assigned)
+                                        </span>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endwith %}
+                        </div>
+                    </td>
 
-                    <span style="color:#64748b; font-size:0.8rem;">
-                        {{ ad.enquiry.family.country|default:"Online" }}
-                        • Parent: {{ ad.enquiry.family.parent_name }}
-                    </span>
-                </td>
+                    <td data-label="Last Successful Dispatch">
+                        {% if ad.last_sent_at %}
+                            {{ ad.last_sent_at|date:"M d, Y • H:i" }}
+                        {% else %}
+                            Not recorded
+                        {% endif %}
+                    </td>
 
-                <td>
-                    {% with unassigned=ad.get_unassigned_subjects %}
-                        {% for sub in ad.enquiry.subjects.all %}
-                            {% if sub in unassigned %}
-                                <span class="gs-tag gs-tag-open">
-                                    ⏳ {{ sub.name }} (Vacant)
-                                </span>
-                            {% else %}
-                                <span class="gs-tag gs-tag-filled">
-                                    ✅ {{ sub.name }} (Assigned)
-                                </span>
-                            {% endif %}
-                        {% endfor %}
-                    {% endwith %}
-                </td>
+                    <td data-label="12-Hr Auto-Resend">
+                        {% if not ad.get_unassigned_subjects %}
+                            <span class="gs-tag gs-tag-filled">
+                                All Subjects Filled
+                            </span>
+                        {% elif ad.reminder_sent %}
+                            <span class="gs-tag gs-tag-info">
+                                12-Hr Reminder Sent
+                            </span>
+                        {% else %}
+                            <span class="gs-tag gs-tag-open">
+                                Armed (12h Window)
+                            </span>
+                        {% endif %}
+                    </td>
 
-                <td>
-                    {% if ad.last_sent_at %}
-                        {{ ad.last_sent_at|date:"M d, Y • H:i" }}
-                    {% else %}
-                        Not recorded
-                    {% endif %}
-                </td>
+                    <td data-label="Applicants">
+                        <div class="gs-cell-actions">
+                            <a
+                                href="{% url 'recruitment:ads_responded' %}"
+                                class="gs-btn gs-btn-outline"
+                            >
+                                {{ ad.applications.count }} Response(s)
+                            </a>
+                        </div>
+                    </td>
+                </tr>
 
-                <td>
-                    {% if not ad.get_unassigned_subjects %}
-                        <span class="gs-tag gs-tag-filled">
-                            All Subjects Filled
-                        </span>
-                    {% elif ad.reminder_sent %}
-                        <span class="gs-tag gs-tag-info">
-                            12-Hr Reminder Sent
-                        </span>
-                    {% else %}
-                        <span class="gs-tag gs-tag-open">
-                            Armed (12h Window)
-                        </span>
-                    {% endif %}
-                </td>
-
-                <td>
-                    <a
-                        href="{% url 'recruitment:ads_responded' %}"
-                        class="gs-btn gs-btn-outline"
-                    >
-                        {{ ad.applications.count }} Response(s)
-                    </a>
-                </td>
-            </tr>
-
-            {% empty %}
-            <tr>
-                <td
-                    colspan="6"
-                    style="text-align:center; padding:2rem; color:#64748b;"
-                >
-                    No successfully dispatched advertisements yet.
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="gs-empty-cell" style="color:#64748b;">
+                        No successfully dispatched advertisements yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 {% endblock %}

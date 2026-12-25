@@ -9,7 +9,7 @@
 
     <section class="staff-table-panel">
         <div style="overflow-x:auto;">
-            <table class="staff-table">
+            <table class="staff-table staff-card-table">
                 <thead>
                     <tr>
                         <th scope="col">Requested subject</th>
@@ -22,14 +22,14 @@
                 <tbody>
                     {% for subject_request in pending_requests %}
                         <tr>
-                            <td><strong>{{ subject_request.name }}</strong></td>
-                            <td>
+                            <td data-label="Requested subject"><strong>{{ subject_request.name }}</strong></td>
+                            <td data-label="Child / enquiry">
                                 {{ subject_request.enquiry.child_name }}
                                 <span class="help-text">{{ subject_request.enquiry.reference }}</span>
                             </td>
-                            <td>{{ subject_request.enquiry.family.parent_name }}</td>
-                            <td>{{ subject_request.submitted_at|date:"j M Y, g:i a" }}</td>
-                            <td>
+                            <td data-label="Parent">{{ subject_request.enquiry.family.parent_name }}</td>
+                            <td data-label="Submitted">{{ subject_request.submitted_at|date:"j M Y, g:i a" }}</td>
+                            <td data-label="Actions">
                                 <div style="display:flex; flex-wrap:wrap; gap:8px;">
                                     <form method="post" action="{% url 'staff:subject_request_action' subject_request.pk 'approve' %}">
                                         {% csrf_token %}
@@ -58,7 +58,7 @@
                 <h2>Recently reviewed</h2>
             </div>
             <div style="overflow-x:auto;">
-                <table class="staff-table">
+                <table class="staff-table staff-card-table">
                     <thead>
                         <tr>
                             <th scope="col">Subject</th>
@@ -71,11 +71,11 @@
                     <tbody>
                         {% for subject_request in reviewed_requests %}
                             <tr>
-                                <td>{{ subject_request.name }}</td>
-                                <td>{{ subject_request.enquiry.child_name }} <span class="help-text">{{ subject_request.enquiry.reference }}</span></td>
-                                <td>{{ subject_request.get_status_display }}</td>
-                                <td>{{ subject_request.reviewed_by|default:"—" }}</td>
-                                <td>{{ subject_request.reviewed_at|date:"j M Y, g:i a"|default:"—" }}</td>
+                                <td data-label="Subject">{{ subject_request.name }}</td>
+                                <td data-label="Child / enquiry">{{ subject_request.enquiry.child_name }} <span class="help-text">{{ subject_request.enquiry.reference }}</span></td>
+                                <td data-label="Status">{{ subject_request.get_status_display }}</td>
+                                <td data-label="Reviewed by">{{ subject_request.reviewed_by|default:"—" }}</td>
+                                <td data-label="Reviewed">{{ subject_request.reviewed_at|date:"j M Y, g:i a"|default:"—" }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
