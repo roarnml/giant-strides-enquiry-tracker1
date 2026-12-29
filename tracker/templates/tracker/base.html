@@ -535,6 +535,8 @@
         }
         .site-footer a { color: var(--blue); text-decoration: none; font-weight: 500; }
         .site-footer a:hover { text-decoration: underline; }
+        .staff-portal-link { margin-top: 6px; font-size: 10px; line-height: 1.4; }
+        .site-footer .staff-portal-link a { color: var(--muted); font-weight: 400; }
         {% block extra_styles %}{% endblock %}
     </style>
 </head>
@@ -565,6 +567,7 @@
             <a href="{% url 'tracker:terms_of_service' %}">Terms of Service</a>
         </nav>
         <div>&copy; {% now "Y" %} Giant Strides Online School. All rights reserved.</div>
+        <div class="staff-portal-link"><a href="{% url 'staff:staff_login' %}">Staff portal</a></div>
     </footer>
     {% endblock %}
 </body>
