@@ -20,7 +20,7 @@
         <div class="detail-item"><dt class="detail-label">Country</dt><dd class="detail-value">{{ enquiry.family.country }}</dd></div>
         <div class="detail-item"><dt class="detail-label">How they heard about us</dt><dd class="detail-value">{% if enquiry.referral_source %}{{ enquiry.get_referral_source_display }}{% if enquiry.referral_source_other %}: {{ enquiry.referral_source_other }}{% endif %}{% else %}Not provided{% endif %}</dd></div>
         <div class="detail-item"><dt class="detail-label">School year</dt><dd class="detail-value">{{ enquiry.school_year }}</dd></div>
-        <div class="detail-item"><dt class="detail-label">Assessment day</dt><dd class="detail-value">{{ enquiry.assessment_day|default:"—" }}</dd></div>
+        <div class="detail-item"><dt class="detail-label">Assessment day</dt><dd class="detail-value">{% if enquiry.assessment_day or enquiry.preferred_assessment_time %}{{ enquiry.assessment_day }}{% if enquiry.preferred_assessment_time %}{% if enquiry.assessment_day %} at {% endif %}{{ enquiry.preferred_assessment_time|time:"g:i A" }}{% endif %}{% else %}—{% endif %}</dd></div>
         <div class="detail-item"><dt class="detail-label">Preferred classes</dt><dd class="detail-value">{{ enquiry.proposed_classes|default:"—" }}</dd></div>
         <div class="detail-item"><dt class="detail-label">Tutor hourly rate</dt><dd class="detail-value">{% if enquiry.tutor_hourly_rate_ngn %}₦{{ enquiry.tutor_hourly_rate_ngn }}/hour{% else %}—{% endif %}</dd></div>
         <div class="detail-item"><dt class="detail-label">Assessment date</dt><dd class="detail-value">{{ enquiry.assessment_date|date:"j M Y"|default:"—" }}</dd></div>

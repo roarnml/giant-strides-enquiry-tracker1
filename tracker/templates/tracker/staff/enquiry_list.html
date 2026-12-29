@@ -54,7 +54,7 @@
                                     {% if enquiry.siblings %}<span class="staff-sibling-line">Sibling of {% for sibling in enquiry.siblings %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}<a href="{% url 'staff:staff_detail' sibling.pk %}" data-sibling-panel data-enquiry-id="{{ sibling.pk }}" data-panel-url="{% url 'staff:staff_enquiry_panel' sibling.pk %}" data-update-url="{% url 'staff:staff_enquiry_panel' sibling.pk %}">{{ sibling.child_name }}</a>{% endfor %}</span>{% endif %}
                                     <span class="staff-school-year">{{ enquiry.school_year }}</span>
                                     <span class="subject-tags staff-child-subjects">{% for subject in enquiry.subjects.all %}<span class="subject-tag">{{ subject.name }}</span>{% endfor %}</span>
-                                    {% if enquiry.assessment_day %}<span class="staff-sheet-sub">Convenient: {{ enquiry.assessment_day }}</span>{% endif %}
+                                    {% if enquiry.assessment_day or enquiry.preferred_assessment_time %}<span class="staff-sheet-sub">Convenient: {{ enquiry.assessment_day }}{% if enquiry.preferred_assessment_time %}{% if enquiry.assessment_day %} at {% endif %}{{ enquiry.preferred_assessment_time|time:"g:i A" }}{% endif %}</span>{% endif %}
                                     {% if enquiry.proposed_classes %}<span class="staff-sheet-sub">Classes: {{ enquiry.proposed_classes }}</span>{% endif %}
                                 </div>
                             </td>
@@ -151,7 +151,7 @@
                         {% else %}
                             <div class="staff-card-date">Received <strong>{{ enquiry.created|date:"j M" }}{% if enquiry.created|date:"Y" != today|date:"Y" %} {{ enquiry.created|date:"Y" }}{% endif %}</strong></div>
                         {% endif %}
-                        {% if enquiry.assessment_day %}<div class="staff-card-date">Convenient day <strong>{{ enquiry.assessment_day }}</strong></div>{% endif %}
+                        {% if enquiry.assessment_day or enquiry.preferred_assessment_time %}<div class="staff-card-date">Convenient day <strong>{{ enquiry.assessment_day }}{% if enquiry.preferred_assessment_time %}{% if enquiry.assessment_day %} at {% endif %}{{ enquiry.preferred_assessment_time|time:"g:i A" }}{% endif %}</strong></div>{% endif %}
                         {% if enquiry.proposed_classes %}<div class="staff-card-date">Class times <strong>{{ enquiry.proposed_classes }}</strong></div>{% endif %}
                     </div>
                     <div class="staff-card-actions">
