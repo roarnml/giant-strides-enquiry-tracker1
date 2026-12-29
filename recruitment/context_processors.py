@@ -45,6 +45,7 @@ def recruitment_counts(request):
         sent_ads=Count(
             "id",
             filter=Q(status="sent"),
+            distinct=True,
         ),
 
         completed_reports=Count(

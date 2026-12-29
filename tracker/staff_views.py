@@ -390,7 +390,6 @@ def staff_list(request):
             "started": "started",
             "not_proceeding": "moved",
             "followups_due": "next_followup",
-            "all": "received",
         }.get(status, "waiting")
         direction = "desc" if sort_key in {"received", "started", "moved"} else "asc"
     if direction not in {"asc", "desc"}:
@@ -472,7 +471,6 @@ def staff_list(request):
         "started": "Started",
         "not_proceeding": "Not proceeding",
         "followups_due": "Follow-ups due",
-        "all": "All enquiries",
     }.get(status, "New")
     sort_headers = []
     header_specs = {
@@ -515,13 +513,6 @@ def staff_list(request):
             ("next_followup", "Next follow-up"),
             ("waiting", "Pending"),
             ("status", "Stage"),
-        ),
-        "all": (
-            ("child", "Child"),
-            ("parent", "Parent"),
-            ("status", "Stage"),
-            ("received", "Received"),
-            ("waiting", "Pending"),
         ),
     }
     for key, label in header_specs.get(status, header_specs["new"]):
@@ -572,7 +563,7 @@ def staff_list(request):
             "statuses": Enquiry.STATUS,
             "selected_status": status,
             "stage_title": stage_title,
-            "stage_count": counts.get(status, counts["all"]),
+            "stage_count": counts.get(status, counts["new"]),
             "sort_headers": sort_headers,
             "column_count": len(sort_headers) + 1,
             "sort_key": sort_key,

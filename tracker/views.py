@@ -1,7 +1,9 @@
+from datetime import timedelta
 from uuid import uuid4
 
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.utils import timezone
 
 from .forms import (
     ChildEnquiryFormSet,
@@ -115,7 +117,18 @@ def enquiry_create(request):
                             subject.save(update_fields=("is_active",))
                         child["subjects"].append(subject)
 
+                recent_cutoff = timezone.now() - timedelta(minutes=15)
                 for child in child_data:
+                    child_name = child.get("child_name", "").strip()
+                    school_year = child.get("school_year", "").strip()
+                    if Enquiry.objects.filter(
+                        family=family,
+                        is_archived=False,
+                        child_name__iexact=child_name,
+                        school_year__iexact=school_year,
+                        created__gte=recent_cutoff,
+                    ).exists():
+                        continue
                     enquiry = Enquiry(
                         family=family,
                         referral_source=parent_data.get("referral_source", ""),

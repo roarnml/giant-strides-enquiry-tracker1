@@ -837,7 +837,7 @@ class StaffAreaTests(TestCase):
         self.assertEqual([item.pk for item in response.context["enquiries"]], [due.pk])
         self.assertContains(response, "Due Child")
         self.assertNotContains(response, "Started Child")
-        self.assertEqual(response.context["tabs"][-2]["count"], 3)
+        self.assertEqual(response.context["tabs"][-1]["count"], 1)
 
     def test_list_defaults_to_new_and_renders_stage_layout_and_actions(self):
         enquiry = self.create_enquiry("New Child")
@@ -912,9 +912,9 @@ class StaffAreaTests(TestCase):
         self.assertTrue(panel.json()["siblings"][0]["panel_url"])
         self.assertTrue(panel.json()["siblings"][0]["detail_url"])
 
-    def test_legacy_all_status_filter_renders_combined_rows(self):
+    def test_legacy_all_status_filter_falls_back_to_new(self):
         new_enquiry = self.create_enquiry("New Combined")
-        started = self.create_enquiry(
+        self.create_enquiry(
             "Started Combined",
             status="started",
             assessment_date=date(2026, 11, 10),
@@ -928,13 +928,13 @@ class StaffAreaTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["selected_status"], "new")
         self.assertEqual(
-            {item.pk for item in response.context["enquiries"]},
-            {new_enquiry.pk, started.pk},
+            [item.pk for item in response.context["enquiries"]],
+            [new_enquiry.pk],
         )
-        self.assertContains(response, "Stage")
         self.assertContains(response, "New Combined")
-        self.assertContains(response, "Started Combined")
+        self.assertNotContains(response, "Started Combined")
 
     def test_stage_lists_use_requested_columns_and_only_available_actions(self):
         assessments = self.create_enquiry(

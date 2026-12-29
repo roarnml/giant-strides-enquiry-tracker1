@@ -328,3 +328,23 @@ class TutorRecruitmentTests(TestCase):
         subject_response = self.client.get(reverse("staff:subject_requests"))
         self.assertEqual(subject_response.status_code, 200)
         self.assertContains(subject_response, "staff-card-table")
+
+    def test_ads_sent_count_is_distinct_from_tutor_responses(self):
+        TutorApplication.objects.create(
+            job_ad=self.job_ad,
+            subject=self.english,
+            full_name="Second Tutor",
+            email="second-tutor@example.test",
+            whatsapp_number="+2348099999999",
+            years_of_experience=4,
+            demo_video="https://example.test/demo2",
+            cv_link="https://drive.google.com/file/d/example2",
+        )
+
+        response = self.client.get(reverse("recruitment:ads_sent"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["ads_sent_count"], 1)
+        self.assertEqual(response.context["pending_approvals_count"], 2)
+        self.assertContains(response, "color:#dc2626;")
+        self.assertContains(response, "Maths (Vacant)")

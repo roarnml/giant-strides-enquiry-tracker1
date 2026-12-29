@@ -500,6 +500,14 @@
         updateTimeZones(false);
         countSelect.addEventListener("change", updateChildSections);
         updateChildSections();
+        const enquiryForm = document.querySelector("form.enquiry-form") || document.querySelector("form");
+        const submitButton = enquiryForm ? enquiryForm.querySelector('button[type="submit"]') : null;
+        if (enquiryForm && submitButton) {
+            enquiryForm.addEventListener("submit", () => {
+                submitButton.disabled = true;
+                submitButton.textContent = "Submitting...";
+            });
+        }
     })();
 </script>
 {% endblock %}
