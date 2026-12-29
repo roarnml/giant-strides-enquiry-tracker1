@@ -327,7 +327,7 @@ def staff_list(request):
     )
     status = request.GET.get("status") or "new"
     valid_statuses = {value for value, _ in Enquiry.STATUS}
-    if status not in valid_statuses | {"all", "followups_due"}:
+    if status not in valid_statuses | {"followups_due"}:
         status = "new"
 
     search = request.GET.get("q", "").strip()
@@ -548,7 +548,6 @@ def staff_list(request):
         ("assessed", "Assessed", "assessed"),
         ("started", "Started", "started"),
         ("not_proceeding", "Not proceeding", "not_proceeding"),
-        ("all", "All", "all"),
         ("followups_due", "Follow-ups due", "followups_due"),
     ):
         params = request.GET.copy()
@@ -598,7 +597,7 @@ def staff_download(request):
     today = timezone.localdate()
     status = request.GET.get("status") or "new"
     valid_statuses = {value for value, _ in Enquiry.STATUS}
-    if status not in valid_statuses | {"all", "followups_due"}:
+    if status not in valid_statuses | {"followups_due"}:
         status = "new"
     enquiries = _filtered_staff_enquiries(
         status,

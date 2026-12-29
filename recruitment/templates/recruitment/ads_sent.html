@@ -6,7 +6,7 @@
 
 <div class="gs-header">
     <div class="gs-header-content">
-        <h1>📢 Successfully Dispatched Ads</h1>
+        <h1>Successfully Dispatched Ads</h1>
 
         <div class="gs-subtitle">
             Only advertisements with a confirmed successful dispatch
@@ -52,7 +52,7 @@
                         <strong>{{ ad.enquiry.child_name }}</strong>
                         <div style="color:#64748b; font-size:0.8rem; margin-top:2px;">
                             {{ ad.enquiry.family.country|default:"Online" }}
-                            • Parent: {{ ad.enquiry.family.parent_name }}
+                            &middot; Parent: {{ ad.enquiry.family.parent_name }}
                         </div>
                     </td>
 
@@ -61,12 +61,14 @@
                             {% with unassigned=ad.get_unassigned_subjects %}
                                 {% for sub in ad.enquiry.subjects.all %}
                                     {% if sub in unassigned %}
-                                        <span class="gs-tag gs-tag-open">
-                                            ⏳ {{ sub.name }} (Vacant)
+                                        <span class="gs-tag gs-tag-open" style="display:inline-flex;align-items:center;gap:7px;">
+                                            <span style="width:8px;height:8px;border-radius:50%;background:#dc2626;flex:none;"></span>
+                                            {{ sub.name }} (Vacant)
                                         </span>
                                     {% else %}
-                                        <span class="gs-tag gs-tag-filled">
-                                            ✅ {{ sub.name }} (Assigned)
+                                        <span class="gs-tag gs-tag-filled" style="display:inline-flex;align-items:center;gap:7px;">
+                                            <span style="width:8px;height:8px;border-radius:50%;background:#16a34a;flex:none;"></span>
+                                            {{ sub.name }} (Assigned)
                                         </span>
                                     {% endif %}
                                 {% endfor %}
@@ -76,7 +78,7 @@
 
                     <td data-label="Last Successful Dispatch">
                         {% if ad.last_sent_at %}
-                            {{ ad.last_sent_at|date:"M d, Y • H:i" }}
+                            {{ ad.last_sent_at|date:"M d, Y ? H:i" }}
                         {% else %}
                             Not recorded
                         {% endif %}

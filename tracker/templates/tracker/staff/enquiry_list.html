@@ -37,7 +37,7 @@
                         {% for header in sort_headers %}
                             <th scope="col">
                                 <a href="{{ header.url }}" class="staff-sort-link">
-                                    {{ header.label }}{% if header.active %}<span aria-hidden="true">{% if header.direction == "asc" %} ↑{% else %} ↓{% endif %}</span>{% endif %}
+                                    {{ header.label }}{% if header.active %}<span aria-hidden="true">{% if header.direction == "asc" %} &#8593;{% else %} &#8595;{% endif %}</span>{% endif %}
                                 </a>
                             </th>
                         {% endfor %}
@@ -70,7 +70,7 @@
                                 <td class="staff-waiting">{% if enquiry.waiting_too_long %}<span class="staff-waiting-dot"></span>{% endif %}{{ enquiry.days_in_stage }} day{{ enquiry.days_in_stage|pluralize }}</td>
                             {% elif selected_status == "assessment_booked" %}
                                 <td class="staff-date-cell">{% if enquiry.assessment_date %}{{ enquiry.assessment_date|date:"j M" }}{% if enquiry.assessment_date|date:"Y" != today|date:"Y" %} {{ enquiry.assessment_date|date:"Y" }}{% endif %}{% else %}<span class="staff-date-muted">Not set</span>{% endif %}</td>
-                                <td class="staff-date-cell">{% if enquiry.assessment_time %}{{ enquiry.assessment_time|time:"H:i" }}{% else %}<span class="staff-date-muted">—</span>{% endif %}</td>
+                                <td class="staff-date-cell">{% if enquiry.assessment_time %}{{ enquiry.assessment_time|time:"H:i" }}{% else %}<span class="staff-date-muted">-</span>{% endif %}</td>
                                 <td class="staff-waiting">{% if enquiry.waiting_too_long %}<span class="staff-waiting-dot"></span>{% endif %}{{ enquiry.days_in_stage }} day{{ enquiry.days_in_stage|pluralize }}</td>
                             {% elif selected_status == "assessed" %}
                                 <td class="staff-date-cell">{% if enquiry.assessment_date %}{{ enquiry.assessment_date|date:"j M" }}{% if enquiry.assessment_date|date:"Y" != today|date:"Y" %} {{ enquiry.assessment_date|date:"Y" }}{% endif %}{% else %}<span class="staff-date-muted">Not set</span>{% endif %}</td>
@@ -81,7 +81,7 @@
                                 <td class="staff-date-cell">{% if enquiry.start_date %}{{ enquiry.start_date|date:"j M" }}{% if enquiry.start_date|date:"Y" != today|date:"Y" %} {{ enquiry.start_date|date:"Y" }}{% endif %}{% else %}<span class="staff-date-muted">Not set</span>{% endif %}</td>
                             {% elif selected_status == "not_proceeding" %}
                                 <td class="staff-date-cell">{{ enquiry.status_changed_at|date:"j M" }}{% if enquiry.status_changed_at|date:"Y" != today|date:"Y" %} {{ enquiry.status_changed_at|date:"Y" }}{% endif %}</td>
-                                <td>{{ enquiry.not_proceeding_reason|default:"—" }}</td>
+                                <td>{{ enquiry.not_proceeding_reason|default:"-" }}</td>
                             {% elif selected_status == "followups_due" %}
                                 <td class="staff-date-cell">{% if enquiry.assessment_date %}{{ enquiry.assessment_date|date:"j M" }}{% if enquiry.assessment_date|date:"Y" != today|date:"Y" %} {{ enquiry.assessment_date|date:"Y" }}{% endif %}{% else %}<span class="staff-date-muted">Not set</span>{% endif %}</td>
                                 <td class="staff-date-cell staff-date-overdue">{% if enquiry.next_followup == today %}Today{% elif enquiry.next_followup %}Overdue {{ enquiry.days_overdue }} day{{ enquiry.days_overdue|pluralize }}{% elif enquiry.status == "new" %}Pending {{ enquiry.days_in_stage }} days{% else %}Due{% endif %}</td>
@@ -90,7 +90,7 @@
                             {% elif selected_status == "all" %}
                                 <td><span class="status-pill status-{{ enquiry.status }}">{{ enquiry.get_status_display }}</span></td>
                                 <td class="staff-date-cell">{{ enquiry.created|date:"j M" }}{% if enquiry.created|date:"Y" != today|date:"Y" %} {{ enquiry.created|date:"Y" }}{% endif %}</td>
-                                <td class="staff-waiting">{% if enquiry.status == "new" or enquiry.status == "assessment_booked" or enquiry.status == "assessed" %}{% if enquiry.waiting_too_long %}<span class="staff-waiting-dot"></span>{% endif %}{{ enquiry.days_in_stage }} day{{ enquiry.days_in_stage|pluralize }}{% else %}—{% endif %}</td>
+                                <td class="staff-waiting">{% if enquiry.status == "new" or enquiry.status == "assessment_booked" or enquiry.status == "assessed" %}{% if enquiry.waiting_too_long %}<span class="staff-waiting-dot"></span>{% endif %}{{ enquiry.days_in_stage }} day{{ enquiry.days_in_stage|pluralize }}{% else %}-{% endif %}</td>
                             {% endif %}
 
                             <td>
@@ -140,7 +140,7 @@
                             <div class="staff-card-date">Pending <strong>{{ enquiry.days_in_stage }} day{{ enquiry.days_in_stage|pluralize }}</strong></div>
                         {% elif selected_status == "assessment_booked" %}
                             <div class="staff-card-date">Assessment date <strong>{% if enquiry.assessment_date %}{{ enquiry.assessment_date|date:"j M" }}{% if enquiry.assessment_date|date:"Y" != today|date:"Y" %} {{ enquiry.assessment_date|date:"Y" }}{% endif %}{% else %}Not set{% endif %}</strong></div>
-                            <div class="staff-card-date">Time <strong>{% if enquiry.assessment_time %}{{ enquiry.assessment_time|time:"H:i" }}{% else %}—{% endif %}</strong></div>
+                            <div class="staff-card-date">Time <strong>{% if enquiry.assessment_time %}{{ enquiry.assessment_time|time:"H:i" }}{% else %}-{% endif %}</strong></div>
                             <div class="staff-card-date">Pending <strong>{{ enquiry.days_in_stage }} day{{ enquiry.days_in_stage|pluralize }}</strong></div>
                         {% elif selected_status == "assessed" or selected_status == "followups_due" %}
                             <div class="staff-card-date">Assessment date <strong>{% if enquiry.assessment_date %}{{ enquiry.assessment_date|date:"j M" }}{% if enquiry.assessment_date|date:"Y" != today|date:"Y" %} {{ enquiry.assessment_date|date:"Y" }}{% endif %}{% else %}Not set{% endif %}</strong></div>
@@ -151,7 +151,7 @@
                             <div class="staff-card-date">Start date <strong>{% if enquiry.start_date %}{{ enquiry.start_date|date:"j M" }}{% if enquiry.start_date|date:"Y" != today|date:"Y" %} {{ enquiry.start_date|date:"Y" }}{% endif %}{% else %}Not set{% endif %}</strong></div>
                         {% elif selected_status == "not_proceeding" %}
                             <div class="staff-card-date">Date moved <strong>{{ enquiry.status_changed_at|date:"j M" }}{% if enquiry.status_changed_at|date:"Y" != today|date:"Y" %} {{ enquiry.status_changed_at|date:"Y" }}{% endif %}</strong></div>
-                            <div class="staff-card-date">Reason <strong>{{ enquiry.not_proceeding_reason|default:"—" }}</strong></div>
+                            <div class="staff-card-date">Reason <strong>{{ enquiry.not_proceeding_reason|default:"-" }}</strong></div>
                         {% else %}
                             <div class="staff-card-date">Received <strong>{{ enquiry.created|date:"j M" }}{% if enquiry.created|date:"Y" != today|date:"Y" %} {{ enquiry.created|date:"Y" }}{% endif %}</strong></div>
                         {% endif %}

@@ -39,7 +39,7 @@
 
 <div class="gs-header">
   <div class="gs-header-content">
-    <h1>📄 Student Assessment Reports</h1>
+    <h1> Student Assessment Reports</h1>
     <div class="gs-subtitle">Compiled multi-subject tutor reports ready to export onto Giant Strides official letterhead (.docx) or email directly to parents.</div>
   </div>
 </div>
@@ -52,9 +52,9 @@
       <span class="gs-report-meta">Ref: {{ ad.ref_code }} • Parent: {{ ad.enquiry.family.parent_name }} ({{ ad.enquiry.family.parent_email|default:"No email" }})</span>
     </div>
     <div class="gs-report-actions">
-      <a href="{% url 'recruitment:student_full_detail' ad.enquiry.id %}" class="gs-btn gs-btn-outline">👁️ Full Journey</a>
-      <a href="{% url 'recruitment:download_report_docx' ad.enquiry.id %}" class="gs-btn gs-btn-primary">⬇️ Download (.DOCX)</a>
-      <a href="{% url 'recruitment:email_report_docx' ad.enquiry.id %}" class="gs-btn gs-btn-success" onclick="return confirm('Send compiled report to {{ ad.enquiry.family.parent_email }}?')">✉️ Email to Parent</a>
+      <a href="{% url 'recruitment:student_full_detail' ad.enquiry.id %}" class="gs-btn gs-btn-outline"> Full Journey</a>
+      <a href="{% url 'recruitment:download_report_docx' ad.enquiry.id %}" class="gs-btn gs-btn-primary">⬇ Download (.DOCX)</a>
+      <a href="{% url 'recruitment:email_report_docx' ad.enquiry.id %}" class="gs-btn gs-btn-success" onclick="return confirm('Send compiled report to {{ ad.enquiry.family.parent_email }}?')"> Email to Parent</a>
     </div>
   </div>
 

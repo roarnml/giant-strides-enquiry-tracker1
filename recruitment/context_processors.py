@@ -42,6 +42,11 @@ def recruitment_counts(request):
     job_ad_stats = JobAd.objects.aggregate(
         total_ads=Count("id"),
 
+        sent_ads=Count(
+            "id",
+            filter=Q(status="sent"),
+        ),
+
         completed_reports=Count(
             "id",
             filter=Q(applications__report__isnull=False),
@@ -68,7 +73,7 @@ def recruitment_counts(request):
     # 4. Dashboard counters
     # --------------------------------------------------
 
-    ads_sent_count = job_ad_stats["total_ads"] or 0
+    ads_sent_count = job_ad_stats["sent_ads"] or 0
 
     pending_approvals_count = (
         tutor_stats["pending_approvals"] or 0
