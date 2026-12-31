@@ -357,7 +357,6 @@ def format_job_ad_message(job_ad, subjects_queryset=None):
             lines.append(
                 f"• Other subjects: ₦{hourly_rate:,}/hour (schedule to be confirmed)"
             )
-        lines.append(f"Calculated at ₦{hourly_rate:,}/hour.")
     else:
         lines.extend(("", f"Tutor rate: ₦{hourly_rate:,}/hour"))
     lines.extend(("", f"Apply: {apply_link}"))

@@ -72,8 +72,7 @@ class TutorRecruitmentTests(TestCase):
         self.assertIn("• English: Tue: 16:00, Sat: 16:00 | 2 day(s)/week", message)
         self.assertIn("• Maths: Mon: 17:00, Wed: 16:00, Thu: 17:00 | 3 day(s)/week", message)
         self.assertIn("Tutor rate:\n• Maths: ₦60,000/month\n• English: ₦40,000/month", message)
-        self.assertIn("Calculated at ₦5,000/hour.", message)
-        self.assertNotIn("(1-hour lessons over 4 weeks)", message)
+        self.assertNotIn("Calculated at", message)
         self.assertNotIn(self.enquiry.child_name, message)
         self.assertNotIn("5000", message)
         self.assertNotIn("Student:", message)
@@ -96,8 +95,7 @@ class TutorRecruitmentTests(TestCase):
             "Tutor rate:\n• Maths: ₦20,000/month\n• English: ₦20,000/month",
             message,
         )
-        self.assertIn("Calculated at ₦5,000/hour.", message)
-        self.assertNotIn("(1-hour lessons over 4 weeks)", message)
+        self.assertNotIn("Calculated at", message)
         self.assertNotIn("To be confirmed", message)
 
     @override_settings(TELEGRAM_BOT_TOKEN=" 123456:secret-token ")
