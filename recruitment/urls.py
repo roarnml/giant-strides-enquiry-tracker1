@@ -82,6 +82,12 @@ urlpatterns = [
     ),
 
     path(
+        "notifications/",
+        views.notification_log_view,
+        name="notification_log",
+    ),
+
+    path(
         "apply/<str:token>/",
         views.tutor_apply,
         name="tutor_apply",

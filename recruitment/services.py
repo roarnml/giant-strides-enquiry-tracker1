@@ -60,12 +60,21 @@ def _safe_error(exc, provider):
 
     if isinstance(exc, requests.exceptions.HTTPError):
         response = exc.response
-        status = (
-            response.status_code
-            if response is not None
-            else "unknown"
-        )
-        return f"{provider} returned HTTP {status}."
+        if response is None:
+            return f"{provider} returned HTTP unknown."
+
+        body = ""
+        try:
+            body = " ".join((response.text or "").split())[:300]
+        except Exception:
+            body = ""
+
+        if body:
+            return (
+                f"{provider} returned HTTP {response.status_code}: {body}"
+            )
+
+        return f"{provider} returned HTTP {response.status_code}."
 
     if isinstance(exc, requests.exceptions.RequestException):
         return f"{provider} network request failed."
@@ -391,7 +400,7 @@ def _normalize_whatsapp_recipient(chat_id):
     return f"{clean_number}@c.us"
 
 
-def send_whatsapp_message(chat_id, text):
+def _send_whatsapp_message(chat_id, text):
     instance_id = _get_setting("GREEN_API_ID_INSTANCE")
     api_token = _get_setting("GREEN_API_TOKEN")
     api_base = _get_setting("GREEN_API_URL")
@@ -500,7 +509,7 @@ def send_whatsapp_message(chat_id, text):
 # TELEGRAM
 # =============================================================
 
-def send_telegram_message(chat_id, text):
+def _send_telegram_message(chat_id, text):
     raw_token = _get_setting("TELEGRAM_BOT_TOKEN")
     bot_token = str(raw_token).strip() if raw_token is not None else ""
     normalized_chat_id = str(chat_id).strip() if chat_id is not None else ""
@@ -606,7 +615,7 @@ def send_telegram_message(chat_id, text):
 # EMAIL
 # =============================================================
 
-def send_tutors_email(subject, message, recipient=None):
+def _send_tutors_email(subject, message, recipient=None):
     """
     Send email to an explicitly supplied recipient.
 
@@ -702,6 +711,98 @@ def send_tutors_email(subject, message, recipient=None):
             "status": "failed",
             "error": "Email dispatch failed.",
         }
+
+
+def record_notification(
+    channel,
+    recipient,
+    result,
+    subject="",
+    message="",
+    application=None,
+    job_ad=None,
+    enquiry=None,
+):
+    """Save one send attempt to NotificationLog. Never raises."""
+    try:
+        from .models import NotificationLog
+
+        result = result or {}
+        preview = ""
+        if isinstance(message, str):
+            preview = message.strip()[:500]
+
+        NotificationLog.objects.create(
+            channel=channel,
+            provider=str(result.get("provider") or ""),
+            recipient="" if recipient is None else str(recipient)[:255],
+            subject=str(subject or "")[:255],
+            message_preview=preview,
+            success=bool(result.get("success", False)),
+            status=str(result.get("status") or "")[:50],
+            message_id=str(result.get("message_id") or "")[:255],
+            error=str(result.get("error") or ""),
+            application=application,
+            job_ad=job_ad,
+            enquiry=enquiry,
+        )
+    except Exception:
+        logger.exception("Could not save notification log entry.")
+
+
+def send_whatsapp_message(chat_id, text, application=None):
+    result = _send_whatsapp_message(chat_id, text)
+    enquiry = None
+    job_ad = None
+    if application is not None:
+        job_ad = application.job_ad
+        enquiry = job_ad.enquiry
+    record_notification(
+        channel="whatsapp",
+        recipient=chat_id,
+        result=result,
+        message=text,
+        application=application,
+        job_ad=job_ad,
+        enquiry=enquiry,
+    )
+    return result
+
+
+def send_telegram_message(chat_id, text, application=None):
+    result = _send_telegram_message(chat_id, text)
+    record_notification(
+        channel="telegram",
+        recipient=chat_id,
+        result=result,
+        message=text,
+        application=application,
+    )
+    return result
+
+
+def send_tutors_email(subject, message, recipient=None, application=None):
+    result = _send_tutors_email(subject, message, recipient=recipient)
+    enquiry = None
+    job_ad = None
+    if application is not None:
+        job_ad = application.job_ad
+        enquiry = job_ad.enquiry
+    record_notification(
+        channel="email",
+        recipient=(
+            recipient
+            or _get_setting("TUTORS_GROUP_EMAIL")
+            or ""
+        ),
+        result=result,
+        subject=subject,
+        message=message,
+        application=application,
+        job_ad=job_ad,
+        enquiry=enquiry,
+    )
+    return result
 
 
 # =============================================================
@@ -1246,7 +1347,7 @@ def send_final_selection_notifications(application, notes=""):
 # TUTOR APPROVAL AND ASSESSMENT NOTIFICATIONS
 # =============================================================
 
-def send_approval_notifications(application):
+def send_approval_notifications(application, channels=None):
     """
     Send tutor assessment approval notifications through the approved channels:
 
@@ -1256,7 +1357,15 @@ def send_approval_notifications(application):
 
     The student's permanent Google Meet link is stored in
     application.assessment_link by the approval view.
+
+    Pass channels (for example ["parent_whatsapp"]) to resend only
+    selected channels. Pass None to send all three.
     """
+
+    allowed = None if channels is None else set(channels)
+
+    def _selected(key):
+        return allowed is None or key in allowed
 
     enquiry = application.job_ad.enquiry
     family = enquiry.family
@@ -1359,41 +1468,47 @@ def send_approval_notifications(application):
 
     results = {}
 
-    if family.parent_email:
-        results["parent_email"] = send_tutors_email(
-            parent_email_subject,
-            parent_email_message,
-            recipient=family.parent_email,
-        )
-    else:
-        results["parent_email"] = {
-            "success": False,
-            "error": "No parent email address is saved.",
-        }
+    if _selected("parent_email"):
+        if family.parent_email:
+            results["parent_email"] = send_tutors_email(
+                parent_email_subject,
+                parent_email_message,
+                recipient=family.parent_email,
+                application=application,
+            )
+        else:
+            results["parent_email"] = {
+                "success": False,
+                "error": "No parent email address is saved.",
+            }
 
-    if application.email:
-        results["tutor_email"] = send_tutors_email(
-            tutor_email_subject,
-            tutor_email_message,
-            recipient=application.email,
-        )
-    else:
-        results["tutor_email"] = {
-            "success": False,
-            "error": "No tutor email address is saved.",
-        }
+    if _selected("tutor_email"):
+        if application.email:
+            results["tutor_email"] = send_tutors_email(
+                tutor_email_subject,
+                tutor_email_message,
+                recipient=application.email,
+                application=application,
+            )
+        else:
+            results["tutor_email"] = {
+                "success": False,
+                "error": "No tutor email address is saved.",
+            }
 
     parent_whatsapp_number = family.phone_normalized
 
-    if parent_whatsapp_number:
-        results["parent_whatsapp"] = send_whatsapp_message(
-            parent_whatsapp_number,
-            parent_whatsapp_message,
-        )
-    else:
-        results["parent_whatsapp"] = {
-            "success": False,
-            "error": "No parent WhatsApp number is saved.",
-        }
+    if _selected("parent_whatsapp"):
+        if parent_whatsapp_number:
+            results["parent_whatsapp"] = send_whatsapp_message(
+                parent_whatsapp_number,
+                parent_whatsapp_message,
+                application=application,
+            )
+        else:
+            results["parent_whatsapp"] = {
+                "success": False,
+                "error": "No parent WhatsApp number is saved.",
+            }
 
     return results

@@ -21,7 +21,13 @@ from tracker.google_meet_service import (
     MeetingGenerationError,
 )
 
-from .models import JobAd, TutorApplication, AssessmentReport, FilledSubject
+from .models import (
+    JobAd,
+    TutorApplication,
+    AssessmentReport,
+    FilledSubject,
+    NotificationLog,
+)
 from .forms import TutorApplicationForm
 from .utils import decode_apply_token, decode_report_token
 from .services import (
@@ -34,6 +40,7 @@ from .services import (
     send_post_assessment_not_selected_email,
     send_rejection_email,
     send_tutors_email,
+    record_notification,
 )
 from .doc_generator import (
     generate_student_report_docx,
@@ -941,7 +948,44 @@ def email_report_docx(request, enquiry_id):
         "application/pdf",
     )
 
-    email.send(fail_silently=False)
+    result = None
+    try:
+        email.send(fail_silently=False)
+    except Exception:
+        logger.exception("Report PDF email failed for enquiry %s.", enquiry.pk)
+        result = {
+            "success": False,
+            "provider": "django_email",
+            "status": "failed",
+            "error": "Email dispatch failed.",
+        }
+        record_notification(
+            channel="email",
+            recipient=enquiry.family.parent_email,
+            result=result,
+            subject=email.subject,
+            message=email.body,
+            enquiry=enquiry,
+        )
+        messages.error(
+            request,
+            "The assessment report email could not be sent. "
+            "Check the notification log for details.",
+        )
+        return redirect("recruitment:student_reports")
+
+    record_notification(
+        channel="email",
+        recipient=enquiry.family.parent_email,
+        result={
+            "success": True,
+            "provider": "django_email",
+            "status": "accepted_by_backend",
+        },
+        subject=email.subject,
+        message=email.body,
+        enquiry=enquiry,
+    )
 
     messages.success(
         request,
@@ -950,3 +994,62 @@ def email_report_docx(request, enquiry_id):
     )
 
     return redirect("recruitment:student_reports")
+
+
+# ---------------------------------------------------------
+# 9. DASHBOARD: NOTIFICATION LOG
+# ---------------------------------------------------------
+
+@login_required
+def notification_log_view(request):
+    logs = NotificationLog.objects.select_related(
+        "application",
+        "job_ad",
+        "enquiry",
+    )
+
+    channel = (request.GET.get("channel") or "").strip()
+    status = (request.GET.get("status") or "").strip()
+
+    if channel in ("email", "whatsapp", "telegram"):
+        logs = logs.filter(channel=channel)
+    else:
+        channel = ""
+
+    if status == "success":
+        logs = logs.filter(success=True)
+    elif status == "failed":
+        logs = logs.filter(success=False)
+    else:
+        status = ""
+
+    filtered = logs
+    total_count = filtered.count()
+    success_count = filtered.filter(success=True).count()
+    failed_count = filtered.filter(success=False).count()
+
+    email_success = filtered.filter(
+        channel="email", success=True
+    ).count()
+    whatsapp_success = filtered.filter(
+        channel="whatsapp", success=True
+    ).count()
+    telegram_success = filtered.filter(
+        channel="telegram", success=True
+    ).count()
+
+    return render(
+        request,
+        "recruitment/notification_log.html",
+        {
+            "logs": filtered[:300],
+            "total_count": total_count,
+            "success_count": success_count,
+            "failed_count": failed_count,
+            "email_success": email_success,
+            "whatsapp_success": whatsapp_success,
+            "telegram_success": telegram_success,
+            "selected_channel": channel,
+            "selected_status": status,
+        },
+    )

@@ -214,3 +214,61 @@ class AssessmentReport(models.Model):
             f"Report: {self.application.job_ad.enquiry.child_name} "
             f"- {self.application.subject.name}"
         )
+
+
+class NotificationLog(models.Model):
+    """Record of every email, WhatsApp message and Telegram message sent."""
+
+    CHANNEL_EMAIL = "email"
+    CHANNEL_WHATSAPP = "whatsapp"
+    CHANNEL_TELEGRAM = "telegram"
+
+    CHANNEL_CHOICES = [
+        (CHANNEL_EMAIL, "Email"),
+        (CHANNEL_WHATSAPP, "WhatsApp"),
+        (CHANNEL_TELEGRAM, "Telegram"),
+    ]
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    channel = models.CharField(
+        max_length=20,
+        choices=CHANNEL_CHOICES,
+        db_index=True,
+    )
+    provider = models.CharField(max_length=50, blank=True)
+    recipient = models.CharField(max_length=255, blank=True)
+    subject = models.CharField(max_length=255, blank=True)
+    message_preview = models.TextField(blank=True)
+    success = models.BooleanField(default=False, db_index=True)
+    status = models.CharField(max_length=50, blank=True)
+    message_id = models.CharField(max_length=255, blank=True)
+    error = models.TextField(blank=True)
+
+    application = models.ForeignKey(
+        TutorApplication,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="notification_logs",
+    )
+    job_ad = models.ForeignKey(
+        JobAd,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="notification_logs",
+    )
+    enquiry = models.ForeignKey(
+        Enquiry,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="recruitment_notification_logs",
+    )
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        state = "Sent" if self.success else "Failed"
+        return f"{state} {self.channel} -> {self.recipient} ({self.created_at:%Y-%m-%d %H:%M})"

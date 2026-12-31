@@ -1,0 +1,145 @@
+{# recruitment/templates/recruitment/notification_log.html #}
+{% extends "recruitment/base_recruitment.html" %}
+
+{% block recruitment_content %}
+
+<div class="gs-header">
+    <div class="gs-header-content">
+        <h1>Notification Log</h1>
+        <p class="gs-subtitle">
+            Every email, WhatsApp message and Telegram message sent by the
+            recruitment system, with its delivery status.
+        </p>
+    </div>
+</div>
+
+<div class="gs-stats-grid">
+    <div class="gs-stat-card">
+        <span class="gs-stat-label">Total Attempts</span>
+        <span class="gs-stat-value">{{ total_count }}</span>
+        <p class="gs-stat-description">Matching the current filter</p>
+    </div>
+    <div class="gs-stat-card">
+        <span class="gs-stat-label">Successful</span>
+        <span class="gs-stat-value gs-text-success">{{ success_count }}</span>
+        <p class="gs-stat-description">Accepted by the provider</p>
+    </div>
+    <div class="gs-stat-card">
+        <span class="gs-stat-label">Failed</span>
+        <span class="gs-stat-value gs-text-danger">{{ failed_count }}</span>
+        <p class="gs-stat-description">Check the error column</p>
+    </div>
+    <div class="gs-stat-card">
+        <span class="gs-stat-label">Success by Channel</span>
+        <span class="gs-stat-description gs-mt-1">
+            Email: {{ email_success }}<br>
+            WhatsApp: {{ whatsapp_success }}<br>
+            Telegram: {{ telegram_success }}
+        </span>
+    </div>
+</div>
+
+<div class="gs-card">
+    <div class="gs-card-header">
+        <div>
+            <h2>Send History</h2>
+            <p>Latest 300 entries.</p>
+        </div>
+    </div>
+    <div class="gs-card-body">
+
+        <form method="get" class="gs-filter-bar">
+            <div class="gs-form-group" style="margin-bottom:0; min-width:170px;">
+                <label for="id_channel">Channel</label>
+                <select id="id_channel" name="channel">
+                    <option value="">All channels</option>
+                    <option value="email" {% if selected_channel == "email" %}selected{% endif %}>Email</option>
+                    <option value="whatsapp" {% if selected_channel == "whatsapp" %}selected{% endif %}>WhatsApp</option>
+                    <option value="telegram" {% if selected_channel == "telegram" %}selected{% endif %}>Telegram</option>
+                </select>
+            </div>
+            <div class="gs-form-group" style="margin-bottom:0; min-width:170px;">
+                <label for="id_status">Status</label>
+                <select id="id_status" name="status">
+                    <option value="">All statuses</option>
+                    <option value="success" {% if selected_status == "success" %}selected{% endif %}>Successful only</option>
+                    <option value="failed" {% if selected_status == "failed" %}selected{% endif %}>Failed only</option>
+                </select>
+            </div>
+            <div class="gs-form-group" style="margin-bottom:0;">
+                <label>&nbsp;</label>
+                <button type="submit" class="gs-btn gs-btn-primary">Filter</button>
+            </div>
+        </form>
+
+        {% if logs %}
+        <div class="gs-table-wrapper gs-card-wrapper">
+            <table class="gs-table gs-responsive-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Channel</th>
+                        <th>Recipient</th>
+                        <th>Subject / Context</th>
+                        <th>Status</th>
+                        <th>Provider</th>
+                        <th>Error</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td data-label="Time">{{ log.created_at|date:"d M Y, H:i" }}</td>
+                        <td data-label="Channel">
+                            {% if log.channel == "email" %}
+                            <span class="gs-tag gs-tag-info">Email</span>
+                            {% elif log.channel == "whatsapp" %}
+                            <span class="gs-tag gs-tag-filled">WhatsApp</span>
+                            {% else %}
+                            <span class="gs-tag gs-tag-neutral">Telegram</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Recipient">{{ log.recipient|default:"—" }}</td>
+                        <td data-label="Subject / Context">
+                            {% if log.subject %}{{ log.subject }}{% endif %}
+                            {% if log.application %}
+                            <div class="gs-text-muted">
+                                {{ log.application.application_ref }} — {{ log.application.full_name }}
+                            </div>
+                            {% elif log.enquiry %}
+                            <div class="gs-text-muted">{{ log.enquiry.child_name }}</div>
+                            {% endif %}
+                        </td>
+                        <td data-label="Status">
+                            {% if log.success %}
+                            <span class="gs-tag gs-tag-filled">{{ log.status|default:"sent" }}</span>
+                            {% else %}
+                            <span class="gs-tag gs-tag-danger">{{ log.status|default:"failed" }}</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Provider">{{ log.provider|default:"—" }}</td>
+                        <td data-label="Error">
+                            {% if log.error %}
+                            <span class="gs-text-danger">{{ log.error }}</span>
+                            {% else %}
+                            —
+                            {% endif %}
+                            {% if log.message_id %}
+                            <div class="gs-text-muted">ID: {{ log.message_id }}</div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="gs-empty-state">
+            <h3>No notifications found</h3>
+            <p>No send attempts match this filter yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
