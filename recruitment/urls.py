@@ -37,6 +37,27 @@ urlpatterns = [
     ),
 
     path(
+        "tutor-selection/",
+        views.tutor_selection_view,
+        name="tutor_selection",
+    ),
+    path(
+        "select-tutor/<int:application_id>/",
+        views.select_tutor_view,
+        name="select_tutor",
+    ),
+    path(
+        "reopen-position/<int:job_ad_id>/<int:subject_id>/",
+        views.reopen_position_view,
+        name="reopen_position",
+    ),
+    path(
+        "mark-filled/<int:job_ad_id>/<int:subject_id>/",
+        views.mark_position_filled_view,
+        name="mark_position_filled",
+    ),
+
+    path(
         "student-reports/",
         views.student_reports_view,
         name="student_reports",

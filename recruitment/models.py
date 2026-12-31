@@ -48,13 +48,21 @@ class JobAd(models.Model):
     def ref_code(self):
         return self.enquiry.reference or f"GS-{self.enquiry.pk:04d}"
 
+    def get_filled_subject_ids(self):
+        return set(
+            self.filled_subjects.filter(is_filled=True).values_list(
+                "subject_id",
+                flat=True,
+            )
+        )
+
     def get_unassigned_subjects(self):
-        approved_subject_ids = self.applications.filter(
-            is_approved=True
+        filled_subject_ids = self.filled_subjects.filter(
+            is_filled=True
         ).values_list("subject_id", flat=True)
 
         return self.enquiry.subjects.exclude(
-            id__in=approved_subject_ids
+            id__in=filled_subject_ids
         )
 
     @property
@@ -118,8 +126,12 @@ class TutorApplication(models.Model):
     cv_link = models.URLField(null=True, blank=True)
 
     is_approved = models.BooleanField(default=False)
+    is_selected = models.BooleanField(default=False)
+    selected_at = models.DateTimeField(null=True, blank=True)
+    selection_notes = models.TextField(blank=True)
     is_rejected = models.BooleanField(default=False)
     rejected_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(blank=True)
 
     assessment_date = models.DateField(
         null=True,
@@ -137,19 +149,50 @@ class TutorApplication(models.Model):
 
     class Meta:
         ordering = ("-applied_at",)
-        constraints = [
-            models.UniqueConstraint(
-                fields=["job_ad", "subject"],
-                condition=models.Q(is_approved=True),
-                name="unique_approved_tutor_per_subject",
-            )
-        ]
+
+    @property
+    def application_ref(self):
+        return f"APP-{self.pk:04d}" if self.pk else "APP-NEW"
 
     def __str__(self):
         return (
             f"{self.full_name} -> {self.subject.name} "
             f"({self.job_ad.ref_code})"
         )
+
+
+class FilledSubject(models.Model):
+    job_ad = models.ForeignKey(
+        JobAd,
+        on_delete=models.CASCADE,
+        related_name="filled_subjects",
+    )
+    subject = models.ForeignKey(
+        Subject,
+        on_delete=models.CASCADE,
+    )
+    is_filled = models.BooleanField(default=False)
+    selected_application = models.OneToOneField(
+        TutorApplication,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="filled_position",
+    )
+    filled_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["job_ad", "subject"],
+                name="unique_filled_subject_per_ad",
+            )
+        ]
+
+    def __str__(self):
+        state = "Filled" if self.is_filled else "Open"
+        return f"{self.job_ad.ref_code} - {self.subject.name} ({state})"
 
 
 class AssessmentReport(models.Model):

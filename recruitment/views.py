@@ -21,12 +21,18 @@ from tracker.google_meet_service import (
     MeetingGenerationError,
 )
 
-from .models import JobAd, TutorApplication, AssessmentReport
+from .models import JobAd, TutorApplication, AssessmentReport, FilledSubject
 from .forms import TutorApplicationForm
 from .utils import decode_apply_token, decode_report_token
 from .services import (
     DEFAULT_TUTOR_HOURLY_RATE_NGN,
+    REJECTION_REASON_LABELS,
+    REJECTION_REASON_PRESETS,
+    attach_tutor_workload,
     send_approval_notifications,
+    send_final_selection_notifications,
+    send_post_assessment_not_selected_email,
+    send_rejection_email,
     send_tutors_email,
 )
 from .doc_generator import (
@@ -68,22 +74,38 @@ def ads_sent_view(request):
 
 @login_required
 def ads_responded_view(request):
-    ads = (
+    ads = list(
         JobAd.objects
         .filter(applications__isnull=False)
         .distinct()
         .select_related("enquiry", "enquiry__family")
         .prefetch_related(
             "applications__subject",
+            "applications__report",
             "enquiry__subjects",
+            "filled_subjects",
         )
         .order_by("-created_at")
     )
 
+    all_apps = []
+    for ad in ads:
+        ad.filled_subject_ids = {
+            fs.subject_id for fs in ad.filled_subjects.all() if fs.is_filled
+        }
+        ad_apps = list(ad.applications.all())
+        ad.prefetched_apps = ad_apps
+        all_apps.extend(ad_apps)
+
+    attach_tutor_workload(all_apps)
+
     return render(
         request,
         "recruitment/ads_responded.html",
-        {"ads": ads},
+        {
+            "ads": ads,
+            "rejection_reason_presets": REJECTION_REASON_PRESETS,
+        },
     )
 
 
@@ -284,27 +306,61 @@ def approve_tutor_view(request, application_id):
                 )
 
     except IntegrityError:
+        logger.exception(
+            "IntegrityError while approving tutor application %s.",
+            application.pk,
+        )
         messages.error(
             request,
-            (
-                f"A tutor has already been approved for "
-                f"{application.subject.name} on this student."
-            ),
+            "Could not save tutor approval due to a database constraint. "
+            "Please check the application logs.",
         )
 
     return redirect("recruitment:ads_responded")
 
 
+def _resolve_rejection_reason(post_data):
+    preset_key = (post_data.get("reason_preset") or "").strip()
+    custom_note = (post_data.get("reason_custom") or "").strip()
+
+    if not preset_key:
+        return ""
+    if preset_key == "other":
+        return custom_note
+    preset_label = REJECTION_REASON_LABELS.get(preset_key, "")
+    if not preset_label:
+        return ""
+    if custom_note:
+        return f"{preset_label} — {custom_note}"
+    return preset_label
+
+
 @login_required
 @require_POST
 def reject_tutor_view(request, application_id):
+    reason = _resolve_rejection_reason(request.POST)
+    if not reason:
+        messages.error(
+            request,
+            "Please select a rejection reason (and provide a note if selecting 'Other').",
+        )
+        return redirect("recruitment:ads_responded")
+
     with transaction.atomic():
         application = get_object_or_404(
-            TutorApplication.objects.select_for_update(),
+            TutorApplication.objects.select_for_update().select_related(
+                "job_ad",
+                "job_ad__enquiry",
+                "job_ad__enquiry__family",
+                "subject",
+            ),
             id=application_id,
         )
-        if application.is_approved:
-            messages.error(request, "An approved tutor application cannot be rejected.")
+        if application.is_selected:
+            messages.error(
+                request,
+                "A selected final tutor cannot be rejected. Reopen the position first.",
+            )
             return redirect("recruitment:ads_responded")
         if application.is_rejected:
             messages.info(request, "This tutor has already been rejected.")
@@ -312,30 +368,18 @@ def reject_tutor_view(request, application_id):
 
         application.is_rejected = True
         application.rejected_at = timezone.now()
-        application.save(update_fields=("is_rejected", "rejected_at"))
+        application.rejection_reason = reason
+        application.save(
+            update_fields=("is_rejected", "rejected_at", "rejection_reason")
+        )
 
-    result = send_tutors_email(
-        subject="Update on your Giant Strides tutor application",
-        message=(
-            f"Dear {application.full_name},\n\n"
-            "Thank you for applying to work with Giant Strides Online School "
-            f"for {application.subject.name}.\n\n"
-            "Unfortunately, due to the high volume of applications, you have "
-            "not been selected for this opportunity. We appreciate the time "
-            "you took to apply and wish you every success in your future "
-            "teaching opportunities.\n\n"
-            "Kind regards,\n"
-            "Recruitment Team\n"
-            "Giant Strides Online School"
-        ),
-        recipient=application.email,
-    )
+    result = send_rejection_email(application, reason)
     if not result.get("success", False):
         cleared = TutorApplication.objects.filter(
             pk=application.pk,
             is_rejected=True,
-            is_approved=False,
-        ).update(is_rejected=False, rejected_at=None)
+            is_selected=False,
+        ).update(is_rejected=False, rejected_at=None, rejection_reason="")
         logger.error(
             "Rejection email failed for tutor application %s; "
             "rejection state restored: %s. Result: %s",
@@ -352,9 +396,255 @@ def reject_tutor_view(request, application_id):
 
     messages.success(
         request,
-        f"Rejection email sent to {application.email}.",
+        f"Rejection email sent to {application.email} ({application.application_ref}).",
     )
     return redirect("recruitment:ads_responded")
+
+
+# ---------------------------------------------------------
+# 4B. DASHBOARD: POST-ASSESSMENT TUTOR SELECTION
+# ---------------------------------------------------------
+
+@login_required
+def tutor_selection_view(request):
+    ads = list(
+        JobAd.objects
+        .filter(applications__is_approved=True)
+        .distinct()
+        .select_related("enquiry", "enquiry__family")
+        .prefetch_related(
+            "enquiry__subjects",
+            "applications__subject",
+            "applications__report",
+            "filled_subjects__selected_application",
+        )
+        .order_by("-created_at")
+    )
+
+    all_apps = []
+    for ad in ads:
+        filled_map = {fs.subject_id: fs for fs in ad.filled_subjects.all()}
+        subject_groups = []
+        for subject in ad.enquiry.subjects.all():
+            candidates = [
+                app
+                for app in ad.applications.all()
+                if app.subject_id == subject.pk and app.is_approved
+            ]
+            if not candidates and subject.pk not in filled_map:
+                continue
+            candidates.sort(
+                key=lambda a: (
+                    not a.is_selected,
+                    a.is_rejected,
+                    not hasattr(a, "report"),
+                    a.applied_at,
+                )
+            )
+            all_apps.extend(candidates)
+            fill_record = filled_map.get(subject.pk)
+            subject_groups.append(
+                {
+                    "subject": subject,
+                    "candidates": candidates,
+                    "is_filled": bool(fill_record and fill_record.is_filled),
+                    "fill_record": fill_record,
+                }
+            )
+        ad.selection_groups = subject_groups
+
+    attach_tutor_workload(all_apps)
+
+    return render(
+        request,
+        "recruitment/tutor_selection.html",
+        {"ads": [ad for ad in ads if ad.selection_groups]},
+    )
+
+
+@login_required
+@require_POST
+def select_tutor_view(request, application_id):
+    selection_notes = (request.POST.get("selection_notes") or "").strip()
+    not_selected_reason = (
+        request.POST.get("not_selected_reason") or ""
+    ).strip() or "Another candidate was selected after the teaching assessment."
+
+    with transaction.atomic():
+        application = get_object_or_404(
+            TutorApplication.objects.select_for_update().select_related(
+                "job_ad",
+                "job_ad__enquiry",
+                "job_ad__enquiry__family",
+                "subject",
+            ),
+            id=application_id,
+            is_approved=True,
+        )
+        if application.is_rejected:
+            messages.error(request, "A rejected tutor cannot be selected.")
+            return redirect("recruitment:tutor_selection")
+
+        job_ad = application.job_ad
+        enquiry = job_ad.enquiry
+
+        # Unselect any previously selected tutor for the same subject.
+        TutorApplication.objects.filter(
+            job_ad=job_ad,
+            subject=application.subject,
+            is_selected=True,
+        ).exclude(pk=application.pk).update(is_selected=False, selected_at=None)
+
+        application.is_selected = True
+        application.selected_at = timezone.now()
+        application.selection_notes = selection_notes
+        application.save(
+            update_fields=("is_selected", "selected_at", "selection_notes")
+        )
+
+        FilledSubject.objects.update_or_create(
+            job_ad=job_ad,
+            subject=application.subject,
+            defaults={
+                "is_filled": True,
+                "selected_application": application,
+                "filled_at": timezone.now(),
+            },
+        )
+
+        # Keep Enquiry.tutor readable with assigned tutor names.
+        selected_names = list(
+            TutorApplication.objects.filter(
+                job_ad=job_ad,
+                is_selected=True,
+            ).values_list("full_name", flat=True).distinct()
+        )
+        if selected_names:
+            enquiry.tutor = ", ".join(selected_names)[:150]
+            enquiry.save(update_fields=("tutor",))
+
+        other_candidates = list(
+            TutorApplication.objects.select_related(
+                "job_ad",
+                "job_ad__enquiry",
+                "job_ad__enquiry__family",
+                "subject",
+            ).filter(
+                job_ad=job_ad,
+                subject=application.subject,
+                is_approved=True,
+                is_selected=False,
+                is_rejected=False,
+            )
+        )
+        for other in other_candidates:
+            other.is_rejected = True
+            other.rejected_at = timezone.now()
+            other.rejection_reason = not_selected_reason
+            other.save(
+                update_fields=("is_rejected", "rejected_at", "rejection_reason")
+            )
+
+    notification_results = send_final_selection_notifications(
+        application,
+        notes=selection_notes,
+    )
+    failed_channels = [
+        ch for ch, res in notification_results.items() if not res.get("success", False)
+    ]
+
+    other_email_failures = 0
+    for other in other_candidates:
+        if other.email:
+            res = send_post_assessment_not_selected_email(other, not_selected_reason)
+            if not res.get("success", False):
+                other_email_failures += 1
+                logger.warning(
+                    "Post-assessment update email failed for %s (%s): %s",
+                    other.application_ref,
+                    other.email,
+                    res,
+                )
+
+    if failed_channels or other_email_failures:
+        logger.warning(
+            "Final selection notification issues for %s. Failed: %s; unselected email failures: %s",
+            application.application_ref,
+            failed_channels,
+            other_email_failures,
+        )
+        messages.warning(
+            request,
+            (
+                f"{application.full_name} selected for {application.subject.name} and "
+                "the position is now marked Filled. Some notifications could not be sent — "
+                "check the application logs."
+            ),
+        )
+    else:
+        messages.success(
+            request,
+            (
+                f"{application.full_name} selected for {application.subject.name}. "
+                f"Position marked Filled and {len(other_candidates)} other candidate(s) notified."
+            ),
+        )
+
+    return redirect("recruitment:tutor_selection")
+
+
+@login_required
+@require_POST
+def reopen_position_view(request, job_ad_id, subject_id):
+    job_ad = get_object_or_404(JobAd, id=job_ad_id)
+    with transaction.atomic():
+        fill_record = FilledSubject.objects.filter(
+            job_ad=job_ad,
+            subject_id=subject_id,
+        ).first()
+        if fill_record:
+            if fill_record.selected_application_id:
+                TutorApplication.objects.filter(
+                    pk=fill_record.selected_application_id
+                ).update(is_selected=False, selected_at=None)
+            fill_record.is_filled = False
+            fill_record.selected_application = None
+            fill_record.filled_at = None
+            fill_record.save(
+                update_fields=("is_filled", "selected_application", "filled_at", "updated_at")
+            )
+
+    messages.success(
+        request,
+        f"Position reopened for {job_ad.ref_code}. It is accepting selections and applications again.",
+    )
+    next_url = request.POST.get("next") or "recruitment:tutor_selection"
+    if next_url in {"recruitment:tutor_selection", "recruitment:ads_responded"}:
+        return redirect(next_url)
+    return redirect("recruitment:tutor_selection")
+
+
+@login_required
+@require_POST
+def mark_position_filled_view(request, job_ad_id, subject_id):
+    job_ad = get_object_or_404(JobAd, id=job_ad_id)
+    subject = get_object_or_404(job_ad.enquiry.subjects, id=subject_id)
+    FilledSubject.objects.update_or_create(
+        job_ad=job_ad,
+        subject=subject,
+        defaults={
+            "is_filled": True,
+            "filled_at": timezone.now(),
+        },
+    )
+    messages.success(
+        request,
+        f"{subject.name} ({job_ad.ref_code}) marked as Filled.",
+    )
+    next_url = request.POST.get("next") or "recruitment:tutor_selection"
+    if next_url in {"recruitment:tutor_selection", "recruitment:ads_responded"}:
+        return redirect(next_url)
+    return redirect("recruitment:tutor_selection")
 
 
 # ---------------------------------------------------------

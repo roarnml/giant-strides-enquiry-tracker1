@@ -1,0 +1,374 @@
+{% extends "recruitment/base_recruitment.html" %}
+
+{% block title %}Tutor Selection{% endblock %}
+
+{% block recruitment_content %}
+
+<style>
+  .gs-sel-subject {
+    border: 1px solid var(--gs-border);
+    border-radius: 12px;
+    background: #fbfcfe;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .gs-sel-subject:last-child {
+    margin-bottom: 0;
+  }
+  .gs-sel-subject-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--gs-border);
+  }
+  .gs-sel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px;
+  }
+  .gs-sel-card {
+    background: #fff;
+    border: 1px solid var(--gs-border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--gs-shadow);
+    overflow-wrap: anywhere;
+  }
+  .gs-sel-card.is-selected {
+    border-color: #16a34a;
+    background: #f0fdf4;
+  }
+  .gs-sel-card.is-rejected {
+    opacity: 0.78;
+    background: #f8fafc;
+  }
+  .gs-sel-report {
+    background: #f8fafc;
+    border-left: 3px solid var(--gs-primary);
+    padding: 10px 12px;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+  .gs-sel-report p {
+    margin: 0 0 6px;
+  }
+  .gs-sel-report p:last-child {
+    margin-bottom: 0;
+  }
+  .gs-workload-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #e0f2fe;
+    color: #075985;
+  }
+  .gs-workload-pill.high-load {
+    background: #fef3c7;
+    color: #92400e;
+  }
+  .gs-sel-actions {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .gs-sel-actions form {
+    margin: 0;
+    flex: 1 1 auto;
+  }
+  .gs-modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .gs-modal-panel {
+    background: #fff;
+    border-radius: 14px;
+    max-width: 500px;
+    width: 100%;
+    padding: 1.5rem;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+  .gs-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  @media (max-width: 600px) {
+    .gs-sel-grid {
+      grid-template-columns: 1fr;
+    }
+    .gs-sel-actions .gs-btn {
+      width: 100%;
+      min-height: 42px;
+    }
+    .gs-modal-backdrop {
+      align-items: flex-end;
+      padding: 0;
+    }
+    .gs-modal-panel {
+      max-width: 100%;
+      border-radius: 18px 18px 0 0;
+      padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+    }
+    .gs-modal-panel textarea {
+      font-size: 16px !important;
+    }
+    .gs-modal-actions {
+      flex-direction: column-reverse;
+    }
+    .gs-modal-actions .gs-btn {
+      width: 100%;
+      min-height: 44px;
+    }
+  }
+</style>
+
+<div class="gs-header">
+  <div class="gs-header-content">
+    <h1>✅ Post-Assessment Tutor Selection</h1>
+    <div class="gs-subtitle">
+      Compare assessed candidates side-by-side with their reports and current student workload.
+      Selecting a final tutor automatically marks the position <strong>Filled</strong> and notifies
+      all candidates (and you can reopen any position at any time).
+    </div>
+  </div>
+</div>
+
+{% for ad in ads %}
+<div class="gs-card">
+  <div class="gs-card-header">
+    <div style="min-width:0;">
+      <strong style="font-size:1.05rem;">{{ ad.ref_code }} — {{ ad.enquiry.child_name }}</strong>
+      <div class="gs-subtitle" style="margin-top:3px;">
+        {{ ad.enquiry.school_year }} • {{ ad.enquiry.family.country|default:"Online" }} •
+        Parent: {{ ad.enquiry.family.parent_name }}
+      </div>
+    </div>
+    <a href="{% url 'recruitment:student_full_detail' ad.enquiry.id %}" class="gs-btn gs-btn-outline">
+      View Student Profile →
+    </a>
+  </div>
+
+  <div class="gs-card-body">
+    {% for group in ad.selection_groups %}
+      <section class="gs-sel-subject">
+        <div class="gs-sel-subject-head">
+          <div class="gs-tag-list">
+            <h3 style="margin:0;">{{ group.subject.name }}</h3>
+            {% if group.is_filled %}
+              <span class="gs-tag gs-tag-filled">Position Filled</span>
+            {% else %}
+              <span class="gs-tag gs-tag-open">Open for Selection</span>
+            {% endif %}
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            {% if group.is_filled %}
+              <form method="post" action="{% url 'recruitment:reopen_position' ad.id group.subject.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="recruitment:tutor_selection">
+                <button type="submit" class="gs-btn gs-btn-outline">
+                  Reopen Position
+                </button>
+              </form>
+            {% else %}
+              <form method="post" action="{% url 'recruitment:mark_position_filled' ad.id group.subject.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="recruitment:tutor_selection">
+                <button type="submit" class="gs-btn gs-btn-outline">
+                  Mark Filled Manually
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="gs-sel-grid">
+          {% for app in group.candidates %}
+            <article class="gs-sel-card {% if app.is_selected %}is-selected{% elif app.is_rejected %}is-rejected{% endif %}">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <strong style="font-size:0.98rem; color:#0f172a;">{{ app.full_name }}</strong>
+                  <div style="font-size:0.75rem; color:#64748b;">
+                    {{ app.application_ref }} • {{ app.years_of_experience }} yr{{ app.years_of_experience|pluralize }} exp
+                  </div>
+                </div>
+                {% if app.is_selected %}
+                  <span class="gs-tag gs-tag-filled">Selected Tutor</span>
+                {% elif app.is_rejected %}
+                  <span class="gs-tag gs-tag-danger">Not Selected</span>
+                {% else %}
+                  <span class="gs-tag gs-tag-info">Assessed / Shortlisted</span>
+                {% endif %}
+              </div>
+
+              <div class="gs-tag-list">
+                <span class="gs-workload-pill {% if app.workload_selected_count >= 4 %}high-load{% endif %}">
+                  {{ app.workload_selected_count }} assigned student{{ app.workload_selected_count|pluralize }}
+                </span>
+                <span style="font-size:0.78rem; color:#64748b;">
+                  {{ app.assessment_date|date:"M d, Y"|default:"Date TBD" }}
+                  {% if app.assessment_time %}@ {{ app.assessment_time|time:"H:i" }}{% endif %}
+                </span>
+              </div>
+
+              <div style="font-size:0.8rem; color:#475569;">
+                {{ app.whatsapp_number }} • {{ app.email }}
+              </div>
+
+              {% if app.report %}
+                <div class="gs-sel-report">
+                  <p><strong>Level:</strong> {{ app.report.current_level }}</p>
+                  <p><strong>Strengths:</strong> {{ app.report.academic_strengths }}</p>
+                  <p><strong>Needs work:</strong> {{ app.report.areas_for_improvement }}</p>
+                  <p><strong>Recommendation:</strong> {{ app.report.recommendations }}</p>
+                </div>
+              {% else %}
+                <div>
+                  <span class="gs-tag gs-tag-open">⏳ Report Not Yet Submitted</span>
+                </div>
+              {% endif %}
+
+              {% if app.is_rejected and app.rejection_reason %}
+                <div style="font-size:0.78rem; color:#64748b;">
+                  <strong>Reason:</strong> {{ app.rejection_reason }}
+                </div>
+              {% endif %}
+
+              {% if app.is_selected and app.selection_notes %}
+                <div style="font-size:0.78rem; color:#166534;">
+                  <strong>Selection notes:</strong> {{ app.selection_notes }}
+                </div>
+              {% endif %}
+
+              <div class="gs-sel-actions">
+                {% if app.demo_video %}
+                  <a href="{{ app.demo_video }}" target="_blank" rel="noopener noreferrer" class="gs-btn gs-btn-outline">Demo</a>
+                {% endif %}
+                {% if app.cv_link %}
+                  <a href="{{ app.cv_link }}" target="_blank" rel="noopener noreferrer" class="gs-btn gs-btn-outline">CV</a>
+                {% elif app.cv %}
+                  <a href="{{ app.cv.url }}" target="_blank" rel="noopener noreferrer" class="gs-btn gs-btn-outline">CV</a>
+                {% endif %}
+
+                {% if not app.is_selected and not app.is_rejected and not group.is_filled %}
+                  <button
+                    type="button"
+                    class="gs-btn gs-btn-success"
+                    style="flex: 1 1 100%;"
+                    data-select-url="{% url 'recruitment:select_tutor' app.id %}"
+                    data-tutor="{{ app.full_name|escape }}"
+                    data-subject="{{ group.subject.name|escape }}"
+                    data-child="{{ ad.enquiry.child_name|escape }}"
+                    data-ref="{{ ad.ref_code|escape }}"
+                    onclick="openSelectModal(this)"
+                  >
+                    Select as Final Tutor
+                  </button>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+</div>
+{% empty %}
+<div class="gs-card">
+  <div class="gs-card-body" style="text-align:center; padding:2.5rem 1rem;">
+    <strong style="display:block; color:#0f172a; margin-bottom:0.35rem;">
+      No candidates ready for final selection yet
+    </strong>
+    <span style="color:#64748b; font-size:0.875rem;">
+      Approve one or more tutors for assessment in Tutor Responses and they will appear here.
+    </span>
+  </div>
+</div>
+{% endfor %}
+
+
+<!-- Final Selection Modal -->
+<div id="selectModal" class="gs-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="selectModalTitle">
+  <div class="gs-modal-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem;">
+      <h3 id="selectModalTitle" style="margin:0; color:#166534; font-size:1.1rem;">Confirm Final Tutor Selection</h3>
+      <button type="button" onclick="closeSelectModal()" aria-label="Close selection dialog"
+              style="border:0; background:#f1f5f9; border-radius:8px; width:34px; height:34px; cursor:pointer; font-size:1.2rem;">
+        &times;
+      </button>
+    </div>
+
+    <p id="selectSummary"
+       style="font-size:0.875rem; color:#475569; line-height:1.6; margin:1rem 0; background:#f0fdf4; border:1px solid #bbf7d0; padding:0.85rem; border-radius:8px;">
+    </p>
+
+    <form id="selectForm" method="POST">
+      {% csrf_token %}
+
+      <div class="gs-form-group">
+        <label for="selectionNotes">Notes for chosen tutor &amp; parent (optional)</label>
+        <textarea id="selectionNotes" name="selection_notes" rows="2" class="gs-form-control"
+                  placeholder="e.g. Lessons start Monday at 18:00..."></textarea>
+      </div>
+
+      <div class="gs-form-group">
+        <label for="notSelectedReason">Reason sent to other assessed candidates for this subject</label>
+        <textarea id="notSelectedReason" name="not_selected_reason" rows="2" class="gs-form-control"
+                  placeholder="Another candidate was selected after the teaching assessment."></textarea>
+      </div>
+
+      <div class="gs-modal-actions">
+        <button type="button" class="gs-btn gs-btn-outline" onclick="closeSelectModal()">Cancel</button>
+        <button type="submit" class="gs-btn gs-btn-success">Select Tutor &amp; Mark Position Filled</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openSelectModal(button) {
+  const modal = document.getElementById("selectModal");
+  document.getElementById("selectForm").action = button.dataset.selectUrl;
+  document.getElementById("selectionNotes").value = "";
+  document.getElementById("notSelectedReason").value =
+    "Another candidate was selected after the teaching assessment.";
+  document.getElementById("selectSummary").textContent =
+    `Select ${button.dataset.tutor} as the final ${button.dataset.subject} tutor for ` +
+    `${button.dataset.child} (Ref: ${button.dataset.ref}). This will mark the position ` +
+    "as Filled, email the chosen tutor & parent, and notify any other assessed candidates. " +
+    "You can reopen the position anytime.";
+  modal.style.display = "flex";
+}
+function closeSelectModal() {
+  document.getElementById("selectModal").style.display = "none";
+}
+document.getElementById("selectModal").addEventListener("click", function(event) {
+  if (event.target === this) closeSelectModal();
+});
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape") closeSelectModal();
+});
+</script>
+
+{% endblock %}

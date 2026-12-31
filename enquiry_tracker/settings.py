@@ -583,7 +583,8 @@ GOOGLE_OAUTH_SCOPE = os.getenv(
     "GOOGLE_OAUTH_SCOPE",
     (
         "https://www.googleapis.com/auth/calendar.events.owned "
-        "https://www.googleapis.com/auth/gmail.send"
+        "https://www.googleapis.com/auth/gmail.send "
+        "https://www.googleapis.com/auth/meetings.space.settings"
     ),
 )
 

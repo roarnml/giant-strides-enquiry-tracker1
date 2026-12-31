@@ -33,6 +33,18 @@ REQUIRED_AD_CHANNELS = ("whatsapp", "telegram")
 
 DEFAULT_TUTOR_HOURLY_RATE_NGN = 5000
 
+REJECTION_REASON_PRESETS = [
+    ("position_filled", "Position has been filled"),
+    ("schedule_mismatch", "Availability does not match the student's schedule"),
+    ("insufficient_experience", "Required teaching experience not met for this class level"),
+    ("demo_or_cv_issue", "Incomplete or unsuitable demo video / CV submission"),
+    ("subject_mismatch", "Qualification does not align closely with the requested subject"),
+    ("assessment_outcome", "Not selected following the teaching assessment"),
+    ("other", "Other (specify below)"),
+]
+
+REJECTION_REASON_LABELS = dict(REJECTION_REASON_PRESETS)
+
 
 # =============================================================
 # GENERAL HELPERS
@@ -1005,12 +1017,241 @@ def check_and_resend_unfilled_ad(job_ad_id):
 
 
 # =============================================================
+# APPLICATION DETAILS & TUTOR WORKLOAD HELPERS
+# =============================================================
+
+def _normalize_email(email):
+    return (email or "").strip().casefold()
+
+
+def _normalize_phone(phone):
+    return "".join(ch for ch in (phone or "") if ch.isdigit())
+
+
+def _subject_schedule_text(enquiry, subject):
+    day_labels = {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun",
+    }
+    schedule = _schedule_for_subject(enquiry.class_schedule, subject)
+    scheduled_days = [
+        (day, schedule[day])
+        for day in day_labels
+        if day in schedule and schedule[day]
+    ]
+    if scheduled_days:
+        times = ", ".join(f"{day_labels[d]} {t}" for d, t in scheduled_days)
+        return f"{times} ({len(scheduled_days)} day(s)/week)"
+    return enquiry.proposed_classes or "To be confirmed"
+
+
+def build_application_details_block(application):
+    job_ad = application.job_ad
+    enquiry = job_ad.enquiry
+    country = getattr(enquiry.family, "country", None) or "Online"
+    applied_str = (
+        timezone.localtime(application.applied_at).strftime("%d %b %Y, %H:%M")
+        if application.applied_at
+        else "Unknown"
+    )
+    schedule_str = _subject_schedule_text(enquiry, application.subject)
+    return (
+        f"Application ID: {application.application_ref}\n"
+        f"Job Reference: {job_ad.ref_code}\n"
+        f"Subject: {application.subject.name}\n"
+        f"Class / Year: {enquiry.school_year or 'To be confirmed'}\n"
+        f"Country: {country}\n"
+        f"Schedule: {schedule_str}\n"
+        f"Date Applied: {applied_str}"
+    )
+
+
+def attach_tutor_workload(applications):
+    """
+    Annotate each TutorApplication object with:
+      - workload_selected_count: distinct students where is_selected=True
+      - workload_assessment_count: distinct students approved for assessment
+        (not yet selected and not rejected)
+    Matches returning tutors by normalized email (or phone if email is blank).
+    """
+    from .models import TutorApplication
+
+    apps = list(applications)
+    if not apps:
+        return apps
+
+    emails = {_normalize_email(app.email) for app in apps if app.email}
+    phones = {_normalize_phone(app.whatsapp_number) for app in apps if app.whatsapp_number}
+
+    all_records = TutorApplication.objects.filter(
+        is_approved=True,
+    ).select_related("job_ad")
+
+    selected_by_email = {}
+    selected_by_phone = {}
+    assess_by_email = {}
+    assess_by_phone = {}
+
+    for record in all_records:
+        email_key = _normalize_email(record.email)
+        phone_key = _normalize_phone(record.whatsapp_number)
+        enquiry_id = record.job_ad.enquiry_id
+
+        if record.is_selected:
+            if email_key and email_key in emails:
+                selected_by_email.setdefault(email_key, set()).add(enquiry_id)
+            if phone_key and phone_key in phones:
+                selected_by_phone.setdefault(phone_key, set()).add(enquiry_id)
+        elif not record.is_rejected:
+            if email_key and email_key in emails:
+                assess_by_email.setdefault(email_key, set()).add(enquiry_id)
+            if phone_key and phone_key in phones:
+                assess_by_phone.setdefault(phone_key, set()).add(enquiry_id)
+
+    for app in apps:
+        email_key = _normalize_email(app.email)
+        phone_key = _normalize_phone(app.whatsapp_number)
+        selected_ids = set(selected_by_email.get(email_key, ())) | set(
+            selected_by_phone.get(phone_key, ())
+        )
+        assess_ids = set(assess_by_email.get(email_key, ())) | set(
+            assess_by_phone.get(phone_key, ())
+        )
+        app.workload_selected_count = len(selected_ids)
+        app.workload_assessment_count = len(assess_ids)
+
+    return apps
+
+
+def send_rejection_email(application, reason):
+    job_ad = application.job_ad
+    details_block = build_application_details_block(application)
+    return send_tutors_email(
+        subject=(
+            f"Application Update — {application.subject.name} "
+            f"(Ref: {job_ad.ref_code})"
+        ),
+        message=(
+            f"Dear {application.full_name},\n\n"
+            "Thank you for applying to teach with Giant Strides Online School.\n\n"
+            "Below is an update on your application:\n\n"
+            f"{details_block}\n"
+            "Decision: Not Selected\n"
+            f"Reason: {reason}\n\n"
+            "If you have any questions about this decision, please reply to this email "
+            f"and quote your Application ID ({application.application_ref}) and "
+            f"Job Reference ({job_ad.ref_code}).\n\n"
+            "We appreciate the time you took to apply and encourage you to watch for "
+            "future teaching opportunities.\n\n"
+            "Kind regards,\n"
+            "Recruitment Team\n"
+            "Giant Strides Online School"
+        ),
+        recipient=application.email,
+    )
+
+
+def send_post_assessment_not_selected_email(application, reason):
+    job_ad = application.job_ad
+    details_block = build_application_details_block(application)
+    return send_tutors_email(
+        subject=(
+            f"Post-Assessment Update — {application.subject.name} "
+            f"(Ref: {job_ad.ref_code})"
+        ),
+        message=(
+            f"Dear {application.full_name},\n\n"
+            "Thank you for completing the teaching assessment with Giant Strides Online School.\n\n"
+            "Below is the outcome for this opportunity:\n\n"
+            f"{details_block}\n"
+            "Decision: Not Selected After Assessment\n"
+            f"Reason: {reason}\n\n"
+            "If you have any questions, please reply to this email and quote "
+            f"{application.application_ref} / {job_ad.ref_code}.\n\n"
+            "Thank you again for your time and dedication. We hope to work with you on "
+            "upcoming opportunities.\n\n"
+            "Kind regards,\n"
+            "Recruitment & Academic Team\n"
+            "Giant Strides Online School"
+        ),
+        recipient=application.email,
+    )
+
+
+def send_final_selection_notifications(application, notes=""):
+    enquiry = application.job_ad.enquiry
+    family = enquiry.family
+    details_block = build_application_details_block(application)
+    meeting_link = application.assessment_link or "To be provided"
+    note_line = f"\nNotes: {notes}\n" if notes else ""
+
+    results = {}
+
+    if application.email:
+        results["tutor_email"] = send_tutors_email(
+            subject=(
+                f"Congratulations! Selected as Tutor — {application.subject.name} "
+                f"(Ref: {application.job_ad.ref_code})"
+            ),
+            message=(
+                f"Dear {application.full_name},\n\n"
+                "Congratulations! Following the teaching assessment, you have been selected "
+                f"as the tutor for {enquiry.child_name}.\n\n"
+                f"{details_block}\n"
+                "Decision: Selected as Final Tutor\n"
+                f"{note_line}\n"
+                f"Student Google Meet Link:\n{meeting_link}\n\n"
+                "Our academic team will reach out with final onboarding and lesson start details.\n\n"
+                "Kind regards,\n"
+                "Recruitment & Academic Team\n"
+                "Giant Strides Online School"
+            ),
+            recipient=application.email,
+        )
+    else:
+        results["tutor_email"] = {"success": False, "error": "No tutor email saved."}
+
+    if family.parent_email:
+        results["parent_email"] = send_tutors_email(
+            subject=(
+                f"Your Tutor Has Been Selected — {enquiry.child_name} "
+                f"({application.subject.name})"
+            ),
+            message=(
+                f"Dear {family.parent_name},\n\n"
+                f"We are delighted to confirm that {application.full_name} has been selected "
+                f"as {enquiry.child_name}'s tutor for {application.subject.name}.\n\n"
+                f"Job Reference: {application.job_ad.ref_code}\n"
+                f"Subject: {application.subject.name}\n"
+                f"Selected Tutor: {application.full_name}\n"
+                f"Schedule: {_subject_schedule_text(enquiry, application.subject)}\n"
+                f"{note_line}\n"
+                f"Google Meet Link:\n{meeting_link}\n\n"
+                "Please keep this permanent link for your child's ongoing online sessions.\n\n"
+                "Warm regards,\n"
+                "Admissions & Academic Team\n"
+                "Giant Strides Online School"
+            ),
+            recipient=family.parent_email,
+        )
+    else:
+        results["parent_email"] = {"success": False, "error": "No parent email saved."}
+
+    return results
+
+
+# =============================================================
 # TUTOR APPROVAL AND ASSESSMENT NOTIFICATIONS
 # =============================================================
 
 def send_approval_notifications(application):
     """
-    Send tutor approval notifications through the approved channels:
+    Send tutor assessment approval notifications through the approved channels:
 
     1. Parent/guardian email
     2. Approved tutor email
@@ -1024,6 +1265,7 @@ def send_approval_notifications(application):
     family = enquiry.family
 
     report_link = generate_salted_report_url(application.id)
+    details_block = build_application_details_block(application)
 
     assessment_date = (
         application.assessment_date.strftime("%A, %d %B %Y")
@@ -1044,15 +1286,19 @@ def send_approval_notifications(application):
     # -----------------------------------------------------
 
     parent_email_subject = (
-        f"Tutor Approval and Assessment Details - {enquiry.child_name}"
+        f"Tutor Shortlisted for Assessment — {enquiry.child_name} "
+        f"({application.subject.name}, Ref: {application.job_ad.ref_code})"
     )
 
     parent_email_message = (
         f"Dear {family.parent_name},\n\n"
-        f"We are pleased to inform you that a tutor has been approved "
-        f"for {enquiry.child_name}.\n\n"
+        f"A tutor has been shortlisted for a teaching assessment with "
+        f"{enquiry.child_name}.\n\n"
+        f"Job Reference: {application.job_ad.ref_code}\n"
         f"Tutor: {application.full_name}\n"
-        f"Subject: {application.subject.name}\n\n"
+        f"Subject: {application.subject.name}\n"
+        f"Class / Year: {enquiry.school_year or 'To be confirmed'}\n"
+        f"Weekly Schedule: {_subject_schedule_text(enquiry, application.subject)}\n\n"
         f"Assessment Date: {assessment_date}\n"
         f"Assessment Time: {assessment_time}\n\n"
         f"Google Meet Link:\n{meeting_link}\n\n"
@@ -1068,21 +1314,26 @@ def send_approval_notifications(application):
     # -----------------------------------------------------
 
     tutor_email_subject = (
-        f"Tutor Approval - {enquiry.child_name} ({application.subject.name})"
+        f"Shortlisted for Assessment — {application.subject.name} "
+        f"(Ref: {application.job_ad.ref_code})"
     )
 
     tutor_email_message = (
         f"Dear {application.full_name},\n\n"
-        "Your application has been approved.\n\n"
-        f"Student: {enquiry.child_name}\n"
-        f"Subject: {application.subject.name}\n\n"
+        "Congratulations! Your application has been shortlisted for a "
+        "teaching assessment.\n\n"
+        f"{details_block}\n"
+        "Decision: Shortlisted for Assessment\n"
+        f"Student: {enquiry.child_name}\n\n"
         f"Assessment Date: {assessment_date}\n"
         f"Assessment Time: {assessment_time}\n\n"
         f"Google Meet Link:\n{meeting_link}\n\n"
-        "Please use this link to join the student's initial teaching "
+        "Please use this link to join the student's teaching "
         "assessment at the scheduled time.\n\n"
         "After completing the assessment, submit your assessment report "
         f"using the following link:\n{report_link}\n\n"
+        "If you have any questions, reply to this email and quote "
+        f"{application.application_ref} / {application.job_ad.ref_code}.\n\n"
         "Kind regards,\n"
         "Recruitment & Academic Team\n"
         "Giant Strides Online School"

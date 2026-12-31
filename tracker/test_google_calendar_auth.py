@@ -15,6 +15,7 @@ from .google_calendar_auth import (
 from .google_meet_service import (
     MeetingGenerationError,
     get_or_create_student_meeting,
+    set_meeting_open_access,
 )
 from .models import Enquiry, Family, GoogleCalendarToken
 
@@ -143,4 +144,43 @@ class GoogleCalendarTokenStorageTests(TestCase):
         self.assertIn(
             "Google Calendar has not been connected.",
             "\n".join(logs.output),
+        )
+
+    @patch("tracker.google_meet_service.AuthorizedSession")
+    def test_set_meeting_open_access_uses_two_step_meet_api(self, session_cls):
+        session = session_cls.return_value
+        session.get.return_value = type(
+            "Resp",
+            (),
+            {
+                "ok": True,
+                "status_code": 200,
+                "text": "",
+                "json": lambda self: {
+                    "name": "spaces/abcSPACE123",
+                    "config": {"accessType": "RESTRICTED"},
+                },
+            },
+        )()
+        session.patch.return_value = type(
+            "Resp",
+            (),
+            {"ok": True, "status_code": 200, "text": ""},
+        )()
+
+        result = set_meeting_open_access(
+            "https://meet.google.com/abc-defg-hij",
+            credentials=self._make_credentials(),
+        )
+
+        self.assertTrue(result)
+        session.get.assert_called_once_with(
+            "https://meet.googleapis.com/v2/spaces/abc-defg-hij",
+            timeout=15,
+        )
+        session.patch.assert_called_once_with(
+            "https://meet.googleapis.com/v2/spaces/abcSPACE123",
+            params={"updateMask": "config.accessType"},
+            json={"config": {"accessType": "OPEN"}},
+            timeout=15,
         )

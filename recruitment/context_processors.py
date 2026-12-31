@@ -40,7 +40,7 @@ def recruitment_counts(request):
     # --------------------------------------------------
 
     job_ad_stats = JobAd.objects.aggregate(
-        total_ads=Count("id"),
+        total_ads=Count("id", filter=Q(status="sent")),
 
         sent_ads=Count(
             "id",
@@ -65,7 +65,12 @@ def recruitment_counts(request):
 
         pending_approvals=Count(
             "id",
-            filter=Q(is_approved=False),
+            filter=Q(is_approved=False, is_rejected=False),
+        ),
+
+        awaiting_selection=Count(
+            "id",
+            filter=Q(is_approved=True, is_selected=False, is_rejected=False),
         ),
     )
 
@@ -78,6 +83,10 @@ def recruitment_counts(request):
 
     pending_approvals_count = (
         tutor_stats["pending_approvals"] or 0
+    )
+
+    tutor_selection_count = (
+        tutor_stats["awaiting_selection"] or 0
     )
 
     tutor_applications_count = (
@@ -100,6 +109,8 @@ def recruitment_counts(request):
 
         # Tutor statistics
         "pending_approvals_count": pending_approvals_count,
+
+        "tutor_selection_count": tutor_selection_count,
 
         "tutor_applications_count": tutor_applications_count,
 

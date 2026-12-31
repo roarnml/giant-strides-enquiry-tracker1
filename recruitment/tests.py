@@ -239,17 +239,42 @@ class TutorRecruitmentTests(TestCase):
     )
     def test_reject_tutor_emails_application_reason_and_records_rejection(self):
         response = self.client.post(
-            reverse("recruitment:reject_tutor", args=[self.application.pk])
+            reverse("recruitment:reject_tutor", args=[self.application.pk]),
+            {
+                "reason_preset": "schedule_mismatch",
+                "reason_custom": "Evening slots are unavailable.",
+            },
         )
 
         self.assertRedirects(response, reverse("recruitment:ads_responded"))
         self.application.refresh_from_db()
         self.assertTrue(self.application.is_rejected)
         self.assertIsNotNone(self.application.rejected_at)
+        self.assertIn("Evening slots are unavailable.", self.application.rejection_reason)
         self.assertFalse(self.application.is_approved)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("high volume of applications", mail.outbox[0].body)
+        self.assertIn(self.job_ad.ref_code, mail.outbox[0].subject)
+        self.assertIn(self.application.application_ref, mail.outbox[0].body)
+        self.assertIn("Availability does not match", mail.outbox[0].body)
+        self.assertIn("Evening slots are unavailable.", mail.outbox[0].body)
+        self.assertIn("Year 5", mail.outbox[0].body)
+        self.assertIn("Nigeria", mail.outbox[0].body)
         self.assertEqual(mail.outbox[0].to, [self.application.email])
+
+    @override_settings(
+        DEFAULT_FROM_EMAIL="recruitment@example.test",
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    )
+    def test_reject_tutor_requires_reason(self):
+        response = self.client.post(
+            reverse("recruitment:reject_tutor", args=[self.application.pk]),
+            {"reason_preset": "", "reason_custom": ""},
+        )
+
+        self.assertRedirects(response, reverse("recruitment:ads_responded"))
+        self.application.refresh_from_db()
+        self.assertFalse(self.application.is_rejected)
+        self.assertEqual(len(mail.outbox), 0)
 
     @override_settings(
         DEFAULT_FROM_EMAIL="recruitment@example.test",
@@ -258,14 +283,96 @@ class TutorRecruitmentTests(TestCase):
     @patch("recruitment.services.send_mail", return_value=0)
     def test_rejection_email_failure_keeps_application_pending(self, send_mail_mock):
         response = self.client.post(
-            reverse("recruitment:reject_tutor", args=[self.application.pk])
+            reverse("recruitment:reject_tutor", args=[self.application.pk]),
+            {"reason_preset": "other", "reason_custom": "Custom test reason."},
         )
 
         self.assertRedirects(response, reverse("recruitment:ads_responded"))
         self.application.refresh_from_db()
         self.assertFalse(self.application.is_rejected)
+        self.assertEqual(self.application.rejection_reason, "")
         self.assertIsNone(self.application.rejected_at)
         self.assertTrue(send_mail_mock.called)
+
+    @override_settings(
+        DEFAULT_FROM_EMAIL="recruitment@example.test",
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    )
+    @patch("recruitment.views.send_approval_notifications", return_value={})
+    @patch(
+        "recruitment.views.get_or_create_student_meeting",
+        return_value=type("Meeting", (), {"meet_url": "https://meet.example.test/room"})(),
+    )
+    def test_multiple_tutors_can_be_approved_selected_and_reopened(
+        self,
+        meeting_mock,
+        notifications_mock,
+    ):
+        second_app = TutorApplication.objects.create(
+            job_ad=self.job_ad,
+            subject=self.english,
+            full_name="Second Tutor",
+            email="second@example.test",
+            whatsapp_number="+2348099999999",
+            years_of_experience=6,
+            demo_video="https://example.test/demo2",
+            cv="",
+        )
+
+        # Approve both tutors for assessment on the same subject.
+        self.client.post(
+            reverse("recruitment:approve_tutor", args=[self.application.pk]),
+            {"assessment_date": "", "assessment_time": ""},
+        )
+        self.client.post(
+            reverse("recruitment:approve_tutor", args=[second_app.pk]),
+            {"assessment_date": "", "assessment_time": ""},
+        )
+
+        self.application.refresh_from_db()
+        second_app.refresh_from_db()
+        self.assertTrue(self.application.is_approved)
+        self.assertTrue(second_app.is_approved)
+        # Subject stays open until admin selects a final tutor or marks filled!
+        self.assertIn(self.english, self.job_ad.get_unassigned_subjects())
+
+        # Selection page renders cleanly with both candidates and workload badge.
+        sel_page = self.client.get(reverse("recruitment:tutor_selection"))
+        self.assertEqual(sel_page.status_code, 200)
+        self.assertContains(sel_page, "Applicant Tutor")
+        self.assertContains(sel_page, "Second Tutor")
+        self.assertContains(sel_page, "0 assigned students")
+
+        # Select second_app as final tutor.
+        response = self.client.post(
+            reverse("recruitment:select_tutor", args=[second_app.pk]),
+            {
+                "selection_notes": "Great rapport with student.",
+                "not_selected_reason": "Selected a tutor with more Year 5 experience.",
+            },
+        )
+        self.assertRedirects(response, reverse("recruitment:tutor_selection"))
+
+        self.application.refresh_from_db()
+        second_app.refresh_from_db()
+        self.assertTrue(second_app.is_selected)
+        self.assertTrue(self.application.is_rejected)
+        self.assertNotIn(self.english, self.job_ad.get_unassigned_subjects())
+        # Chosen tutor + parent + unselected assessed tutor = 3 emails.
+        self.assertEqual(len(mail.outbox), 3)
+        subjects = " | ".join(m.subject for m in mail.outbox)
+        self.assertIn("Selected as Tutor", subjects)
+        self.assertIn("Your Tutor Has Been Selected", subjects)
+        self.assertIn("Post-Assessment Update", subjects)
+
+        # Reopen position.
+        reopen_resp = self.client.post(
+            reverse("recruitment:reopen_position", args=[self.job_ad.pk, self.english.pk])
+        )
+        self.assertRedirects(reopen_resp, reverse("recruitment:tutor_selection"))
+        second_app.refresh_from_db()
+        self.assertFalse(second_app.is_selected)
+        self.assertIn(self.english, self.job_ad.get_unassigned_subjects())
 
     @patch("recruitment.views.send_approval_notifications", return_value={})
     @patch(

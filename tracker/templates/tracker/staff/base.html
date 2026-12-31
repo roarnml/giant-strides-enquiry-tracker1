@@ -1678,6 +1678,22 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
                 </a>
 
 
+                <!-- TUTOR SELECTION -->
+
+                <a href="{% url 'recruitment:tutor_selection' %}"
+                   class="staff-sidebar-link {% if request.resolver_match.url_name == 'tutor_selection' or request.resolver_match.url_name == 'select_tutor' %}active{% endif %}">
+
+                    <svg><use href="#nav-check"></use></svg>
+
+                    <span>Tutor Selection</span>
+
+                    <span class="staff-sidebar-count">
+                        {{ tutor_selection_count|default:0 }}
+                    </span>
+
+                </a>
+
+
                 <!-- REVERSED ADS -->
 
                 <a href="{% url 'recruitment:ads_reversed' %}"
@@ -1943,7 +1959,7 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
 
         <details class="staff-mobile-more">
 
-            <summary class="{% if request.GET.status == 'assessment_booked' or request.GET.status == 'assessed' or request.GET.status == 'started' or request.GET.status == 'followups_due' or request.GET.status == 'not_proceeding' or request.path == '/tracker/report/' or request.resolver_match.url_name == 'subject_requests' or request.resolver_match.url_name == 'ads_reversed' or request.resolver_match.url_name == 'staff_users' or request.resolver_match.url_name == 'staff_user_create' or request.resolver_match.url_name == 'staff_user_edit' %}active{% endif %}">
+            <summary class="{% if request.GET.status == 'assessment_booked' or request.GET.status == 'assessed' or request.GET.status == 'started' or request.GET.status == 'followups_due' or request.GET.status == 'not_proceeding' or request.path == '/tracker/report/' or request.resolver_match.url_name == 'subject_requests' or request.resolver_match.url_name == 'tutor_selection' or request.resolver_match.url_name == 'select_tutor' or request.resolver_match.url_name == 'ads_reversed' or request.resolver_match.url_name == 'staff_users' or request.resolver_match.url_name == 'staff_user_create' or request.resolver_match.url_name == 'staff_user_edit' %}active{% endif %}">
 
                 <svg><use href="#nav-more"></use></svg>
 
@@ -2003,6 +2019,13 @@ body.sidebar-collapsed.staff-page main.staff-main { width: 100%; margin-left: 0;
                    href="{% url 'staff:subject_requests' %}">
                     <span>Subject Requests</span>
                     <span class="staff-mobile-more-count">{{ pending_subject_requests_count|default:0 }}</span>
+                </a>
+
+
+                <a class="{% if request.resolver_match.url_name == 'tutor_selection' or request.resolver_match.url_name == 'select_tutor' %}active{% endif %}"
+                   href="{% url 'recruitment:tutor_selection' %}">
+                    <span>Tutor Selection</span>
+                    <span class="staff-mobile-more-count">{{ tutor_selection_count|default:0 }}</span>
                 </a>
 
 

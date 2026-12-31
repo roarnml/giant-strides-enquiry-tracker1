@@ -46,6 +46,45 @@
     overflow-wrap: anywhere;
   }
 
+  .gs-workload-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+  }
+
+  .gs-workload-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.71rem;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #334155;
+    white-space: nowrap;
+  }
+
+  .gs-workload-pill.has-active {
+    background: #e0f2fe;
+    color: #075985;
+  }
+
+  .gs-workload-pill.high-load {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .gs-reason-note {
+    margin-top: 5px;
+    font-size: 0.76rem;
+    color: #64748b;
+    max-width: 240px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
   .gs-app-portfolio {
     display: flex;
     flex-wrap: wrap;
@@ -77,7 +116,7 @@
   .gs-modal-panel {
     background: #fff;
     border-radius: 14px;
-    max-width: 480px;
+    max-width: 500px;
     width: 100%;
     padding: 1.5rem;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
@@ -101,6 +140,10 @@
     .gs-ad-card-head > .gs-btn {
       width: 100%;
     }
+
+    .gs-reason-note {
+      max-width: none;
+    }
   }
 
   @media (max-width: 600px) {
@@ -120,7 +163,9 @@
     }
 
     .gs-modal-panel input[type="date"],
-    .gs-modal-panel input[type="time"] {
+    .gs-modal-panel input[type="time"],
+    .gs-modal-panel select,
+    .gs-modal-panel textarea {
       font-size: 16px !important;
       min-height: 44px;
     }
@@ -140,9 +185,15 @@
   <div class="gs-header-content">
     <h1>Tutor Applications</h1>
     <div class="gs-subtitle">
-      Review tutor applications, evaluate their experience, and approve suitable
-      candidates for student assessments.
+      Approve as many tutors per subject as you need for assessment, check each
+      tutor's current student workload for fair distribution, and finalize who
+      gets selected in the <strong>Tutor Selection</strong> tab.
     </div>
+  </div>
+  <div class="gs-header-actions">
+    <a href="{% url 'recruitment:tutor_selection' %}" class="gs-btn gs-btn-primary">
+      Go to Tutor Selection ({{ tutor_selection_count|default:0 }})
+    </a>
   </div>
 </div>
 
@@ -169,9 +220,9 @@
       <div class="gs-ad-card-meta">
         <span>{{ ad.enquiry.family.country|default:"Online" }}</span>
         <span aria-hidden="true">•</span>
-        <span>{{ ad.applications.count }} application{{ ad.applications.count|pluralize }}</span>
+        <span>{{ ad.prefetched_apps|length }} application{{ ad.prefetched_apps|length|pluralize }}</span>
         <span aria-hidden="true">•</span>
-        <span>{{ ad.get_unassigned_subjects.count }} unfilled subject{{ ad.get_unassigned_subjects.count|pluralize }}</span>
+        <span>{{ ad.get_unassigned_subjects.count }} open subject{{ ad.get_unassigned_subjects.count|pluralize }}</span>
       </div>
     </div>
 
@@ -187,7 +238,7 @@
       <thead>
         <tr>
           <th>Subject</th>
-          <th>Tutor</th>
+          <th>Tutor &amp; Workload</th>
           <th>Contact Details</th>
           <th>Experience</th>
           <th>Portfolio</th>
@@ -196,136 +247,190 @@
       </thead>
 
       <tbody>
-        {% with unassigned=ad.get_unassigned_subjects %}
-          {% for app in ad.applications.all %}
-          <tr>
-            <!-- Subject -->
-            <td data-label="Subject">
+        {% for app in ad.prefetched_apps %}
+        <tr>
+          <!-- Subject -->
+          <td data-label="Subject">
+            <div class="gs-tag-list">
               <span class="gs-tag gs-tag-info">
                 {{ app.subject.name }}
               </span>
-            </td>
+              {% if app.subject_id in ad.filled_subject_ids %}
+                <span class="gs-tag gs-tag-filled">Filled</span>
+              {% endif %}
+            </div>
+          </td>
 
-            <!-- Tutor -->
-            <td data-label="Tutor">
-              <strong style="color:#0f172a;">
-                {{ app.full_name }}
-              </strong>
-              <div style="font-size:0.75rem; color:#94a3b8; margin-top:0.2rem;">
-                Applied {{ app.applied_at|date:"M d, Y" }}
-              </div>
-            </td>
-
-            <!-- Contact -->
-            <td data-label="Contact Details" class="gs-app-contact">
-              <div>
-                <a href="tel:{{ app.whatsapp_number }}">{{ app.whatsapp_number }}</a>
-              </div>
-              <div class="gs-app-email">
-                <a href="mailto:{{ app.email }}">{{ app.email }}</a>
-              </div>
-            </td>
-
-            <!-- Experience -->
-            <td data-label="Experience">
-              <span>
-                <strong>{{ app.years_of_experience }}</strong>
-                year{{ app.years_of_experience|pluralize }}
+          <!-- Tutor & Workload -->
+          <td data-label="Tutor &amp; Workload">
+            <strong style="color:#0f172a;">
+              {{ app.full_name }}
+            </strong>
+            <div style="font-size:0.75rem; color:#94a3b8; margin-top:0.2rem;">
+              {{ app.application_ref }} • Applied {{ app.applied_at|date:"M d, Y" }}
+            </div>
+            <div class="gs-workload-row">
+              <span class="gs-workload-pill {% if app.workload_selected_count >= 4 %}high-load{% elif app.workload_selected_count > 0 %}has-active{% endif %}">
+                {{ app.workload_selected_count }} assigned student{{ app.workload_selected_count|pluralize }}
               </span>
-            </td>
-
-            <!-- Portfolio -->
-            <td data-label="Portfolio">
-              <div class="gs-app-portfolio gs-cell-actions">
-                {% if app.demo_video %}
-                  <a href="{{ app.demo_video }}"
-                     target="_blank"
-                     rel="noopener noreferrer"
-                     class="gs-btn gs-btn-outline">
-                    Demo
-                  </a>
-                {% endif %}
-
-                {% if app.cv_link %}
-                  <a href="{{ app.cv_link }}"
-                     target="_blank"
-                     rel="noopener noreferrer"
-                     class="gs-btn gs-btn-outline">
-                    CV
-                  </a>
-                {% elif app.cv %}
-                  <a href="{{ app.cv.url }}"
-                     target="_blank"
-                     rel="noopener noreferrer"
-                     class="gs-btn gs-btn-outline">
-                    CV
-                  </a>
-                {% endif %}
-              </div>
-            </td>
-
-            <!-- Status / Action -->
-            <td data-label="Status / Action">
-              {% if app.is_approved %}
-                <div>
-                  <span class="gs-tag gs-tag-filled">
-                    Approved
-                  </span>
-                  <div style="font-size:0.78rem; color:#64748b; margin-top:0.35rem;">
-                    {{ app.assessment_date|date:"M d, Y" }}
-                    {% if app.assessment_time %}
-                      @ {{ app.assessment_time|time:"H:i" }}
-                    {% endif %}
-                  </div>
-                </div>
-              {% elif app.is_rejected %}
-                <span class="gs-tag gs-tag-danger">
-                  Not selected
+              {% if app.workload_assessment_count %}
+                <span class="gs-workload-pill">
+                  {{ app.workload_assessment_count }} in assessment
                 </span>
-              {% else %}
-                <div class="gs-app-actions gs-cell-actions">
-                  {% if app.subject not in unassigned %}
-                    <span style="align-self:center; color:#64748b; font-size:0.82rem;">
-                      Position Filled
-                    </span>
-                  {% elif ad.status != "sent" %}
-                    <span style="align-self:center; color:#92400e; font-size:0.82rem;">
-                      Advertisement Not Active
-                    </span>
-                  {% else %}
-                    <button
-                      type="button"
-                      class="gs-btn gs-btn-success"
-                      data-approve-url="{% url 'recruitment:approve_tutor' app.id %}"
-                      data-tutor="{{ app.full_name|escape }}"
-                      data-subject="{{ app.subject.name|escape }}"
-                      data-child="{{ ad.enquiry.child_name|escape }}"
-                      data-assessment-date="{{ ad.enquiry.preferred_assessment_date|date:'Y-m-d' }}"
-                      data-assessment-time="{{ ad.enquiry.preferred_assessment_time|time:'H:i' }}"
-                      onclick="openApproveModal(this)"
-                    >
-                      Approve &amp; Schedule
-                    </button>
-                  {% endif %}
-                  <form method="post"
-                        action="{% url 'recruitment:reject_tutor' app.id %}"
-                        onsubmit="return confirm('Reject this application and email the tutor?');">
+              {% endif %}
+            </div>
+          </td>
+
+          <!-- Contact -->
+          <td data-label="Contact Details" class="gs-app-contact">
+            <div>
+              <a href="tel:{{ app.whatsapp_number }}">{{ app.whatsapp_number }}</a>
+            </div>
+            <div class="gs-app-email">
+              <a href="mailto:{{ app.email }}">{{ app.email }}</a>
+            </div>
+          </td>
+
+          <!-- Experience -->
+          <td data-label="Experience">
+            <span>
+              <strong>{{ app.years_of_experience }}</strong>
+              year{{ app.years_of_experience|pluralize }}
+            </span>
+          </td>
+
+          <!-- Portfolio -->
+          <td data-label="Portfolio">
+            <div class="gs-app-portfolio gs-cell-actions">
+              {% if app.demo_video %}
+                <a href="{{ app.demo_video }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="gs-btn gs-btn-outline">
+                  Demo
+                </a>
+              {% endif %}
+
+              {% if app.cv_link %}
+                <a href="{{ app.cv_link }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="gs-btn gs-btn-outline">
+                  CV
+                </a>
+              {% elif app.cv %}
+                <a href="{{ app.cv.url }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="gs-btn gs-btn-outline">
+                  CV
+                </a>
+              {% endif %}
+            </div>
+          </td>
+
+          <!-- Status / Action -->
+          <td data-label="Status / Action">
+            {% if app.is_selected %}
+              <div>
+                <span class="gs-tag gs-tag-filled">
+                  Selected Final Tutor
+                </span>
+                <div class="gs-app-actions gs-cell-actions gs-mt-1">
+                  <form method="post" action="{% url 'recruitment:reopen_position' ad.id app.subject.id %}">
                     {% csrf_token %}
-                    <button type="submit" class="gs-btn gs-btn-danger">
-                      Reject Tutor
+                    <input type="hidden" name="next" value="recruitment:ads_responded">
+                    <button type="submit" class="gs-btn gs-btn-outline">
+                      Reopen Position
                     </button>
                   </form>
                 </div>
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        {% endwith %}
+              </div>
+            {% elif app.is_rejected %}
+              <div>
+                <span class="gs-tag gs-tag-danger">
+                  Not selected
+                </span>
+                {% if app.rejection_reason %}
+                  <div class="gs-reason-note">
+                    <strong>Reason:</strong> {{ app.rejection_reason }}
+                  </div>
+                {% endif %}
+              </div>
+            {% elif app.is_approved %}
+              <div>
+                <span class="gs-tag gs-tag-info">
+                  Approved for Assessment
+                </span>
+                <div style="font-size:0.78rem; color:#64748b; margin-top:0.35rem;">
+                  {{ app.assessment_date|date:"M d, Y" }}
+                  {% if app.assessment_time %}
+                    @ {{ app.assessment_time|time:"H:i" }}
+                  {% endif %}
+                </div>
+                <div class="gs-app-actions gs-cell-actions gs-mt-1">
+                  <a href="{% url 'recruitment:tutor_selection' %}" class="gs-btn gs-btn-outline">
+                    Select Final →
+                  </a>
+                  <button
+                    type="button"
+                    class="gs-btn gs-btn-danger"
+                    data-reject-url="{% url 'recruitment:reject_tutor' app.id %}"
+                    data-tutor="{{ app.full_name|escape }}"
+                    data-subject="{{ app.subject.name|escape }}"
+                    data-ref="{{ ad.ref_code|escape }}"
+                    data-app-ref="{{ app.application_ref|escape }}"
+                    onclick="openRejectModal(this)"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </div>
+            {% else %}
+              <div class="gs-app-actions gs-cell-actions">
+                {% if ad.status != "sent" %}
+                  <span style="align-self:center; color:#92400e; font-size:0.82rem;">
+                    Advertisement Not Active
+                  </span>
+                {% else %}
+                  <button
+                    type="button"
+                    class="gs-btn gs-btn-success"
+                    data-approve-url="{% url 'recruitment:approve_tutor' app.id %}"
+                    data-tutor="{{ app.full_name|escape }}"
+                    data-subject="{{ app.subject.name|escape }}"
+                    data-child="{{ ad.enquiry.child_name|escape }}"
+                    data-ref="{{ ad.ref_code|escape }}"
+                    data-workload="{{ app.workload_selected_count }}"
+                    data-assessment-date="{{ ad.enquiry.preferred_assessment_date|date:'Y-m-d' }}"
+                    data-assessment-time="{{ ad.enquiry.preferred_assessment_time|time:'H:i' }}"
+                    onclick="openApproveModal(this)"
+                  >
+                    Approve for Assessment
+                  </button>
+                {% endif %}
+                <button
+                  type="button"
+                  class="gs-btn gs-btn-danger"
+                  data-reject-url="{% url 'recruitment:reject_tutor' app.id %}"
+                  data-tutor="{{ app.full_name|escape }}"
+                  data-subject="{{ app.subject.name|escape }}"
+                  data-ref="{{ ad.ref_code|escape }}"
+                  data-app-ref="{{ app.application_ref|escape }}"
+                  onclick="openRejectModal(this)"
+                >
+                  Reject Tutor
+                </button>
+              </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
       </tbody>
     </table>
   </div>
 
-  {% if not ad.applications.all %}
+  {% if not ad.prefetched_apps %}
     <div class="gs-card-body" style="text-align:center; color:#64748b;">
       No applications have been received for this advertisement.
     </div>
@@ -362,37 +467,21 @@
     <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem;">
       <h3 id="approveModalTitle"
           style="margin:0; color:#0f172a; font-size:1.1rem;">
-        Approve Tutor
+        Approve Tutor for Assessment
       </h3>
 
       <button
         type="button"
         onclick="closeApproveModal()"
         aria-label="Close approval dialog"
-        style="
-          border:0;
-          background:#f1f5f9;
-          border-radius:8px;
-          width:34px;
-          height:34px;
-          cursor:pointer;
-          font-size:1.2rem;
-        "
+        style="border:0; background:#f1f5f9; border-radius:8px; width:34px; height:34px; cursor:pointer; font-size:1.2rem;"
       >
         &times;
       </button>
     </div>
 
     <p id="modalSummary"
-       style="
-         font-size:0.875rem;
-         color:#475569;
-         line-height:1.6;
-         margin:1rem 0;
-         background:#f8fafc;
-         padding:0.85rem;
-         border-radius:8px;
-       ">
+       style="font-size:0.875rem; color:#475569; line-height:1.6; margin:1rem 0; background:#f8fafc; padding:0.85rem; border-radius:8px;">
     </p>
 
     <form id="approveForm" method="POST">
@@ -420,33 +509,97 @@
         >
       </div>
 
-      <div style="
-          margin-bottom:1.25rem;
-          padding:1rem;
-          background:#f0f7ff;
-          border:1px solid #cfe2ff;
-          border-radius:8px;
-          font-size:0.85rem;
-      ">
-          <strong>Google Meet Link</strong>
+      <div style="margin-bottom:1.25rem; padding:1rem; background:#f0f7ff; border:1px solid #cfe2ff; border-radius:8px; font-size:0.85rem;">
+          <strong>Open Google Meet Link</strong>
           <p style="margin:0.4rem 0 0; color:#334155;">
-              The student's permanent Google Meet link will be
-              generated or retrieved automatically during approval.
-              It will be included in the parent and tutor notifications.
+              The student's permanent Google Meet link will be generated or reused
+              automatically and included with full reference details in the emails.
+              Multiple tutors can be approved for assessment on the same subject.
           </p>
       </div>
 
       <div class="gs-modal-actions">
-        <button
-          type="button"
-          class="gs-btn gs-btn-outline"
-          onclick="closeApproveModal()"
-        >
+        <button type="button" class="gs-btn gs-btn-outline" onclick="closeApproveModal()">
           Cancel
         </button>
-
         <button type="submit" class="gs-btn gs-btn-success">
-          Confirm &amp; Send Notifications
+          Confirm &amp; Send Assessment Invite
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+
+<!-- Reject Tutor Modal (Required Reason) -->
+<div
+  id="rejectModal"
+  class="gs-modal-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="rejectModalTitle"
+>
+  <div class="gs-modal-panel">
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem;">
+      <h3 id="rejectModalTitle"
+          style="margin:0; color:#991b1b; font-size:1.1rem;">
+        Reject Tutor Application
+      </h3>
+
+      <button
+        type="button"
+        onclick="closeRejectModal()"
+        aria-label="Close rejection dialog"
+        style="border:0; background:#f1f5f9; border-radius:8px; width:34px; height:34px; cursor:pointer; font-size:1.2rem;"
+      >
+        &times;
+      </button>
+    </div>
+
+    <p id="rejectSummary"
+       style="font-size:0.875rem; color:#475569; line-height:1.6; margin:1rem 0; background:#fef2f2; border:1px solid #fecaca; padding:0.85rem; border-radius:8px;">
+    </p>
+
+    <form id="rejectForm" method="POST">
+      {% csrf_token %}
+
+      <div class="gs-form-group">
+        <label for="reasonPreset">Reason for rejection *</label>
+        <select
+          id="reasonPreset"
+          name="reason_preset"
+          required
+          class="gs-form-control"
+          onchange="toggleCustomReason()"
+        >
+          <option value="">Select a reason...</option>
+          {% for value, label in rejection_reason_presets %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="gs-form-group">
+        <label for="reasonCustom" id="reasonCustomLabel">
+          Additional note (optional unless "Other" is selected)
+        </label>
+        <textarea
+          id="reasonCustom"
+          name="reason_custom"
+          rows="3"
+          class="gs-form-control"
+          placeholder="Add context so the tutor clearly understands the decision..."
+        ></textarea>
+      </div>
+
+      <div class="gs-modal-actions">
+        <button type="button" class="gs-btn gs-btn-outline" onclick="closeRejectModal()">
+          Cancel
+        </button>
+        <button type="submit" class="gs-btn gs-btn-danger">
+          Send Rejection Email
         </button>
       </div>
     </form>
@@ -463,17 +616,16 @@ function openApproveModal(button) {
   const tutorName = button.dataset.tutor;
   const subjectName = button.dataset.subject;
   const childName = button.dataset.child;
-  const approveUrl = button.dataset.approveUrl;
+  const refCode = button.dataset.ref;
+  const workload = Number(button.dataset.workload || 0);
 
-  document.getElementById("assessmentDate").value =
-    button.dataset.assessmentDate || "";
-  document.getElementById("assessmentTime").value =
-    button.dataset.assessmentTime || "";
+  document.getElementById("assessmentDate").value = button.dataset.assessmentDate || "";
+  document.getElementById("assessmentTime").value = button.dataset.assessmentTime || "";
   document.getElementById("modalSummary").textContent =
-    `You are approving ${tutorName} for ${subjectName} with ${childName}. ` +
-    "The student's permanent Google Meet link will be generated or reused automatically, " +
-    "and the assessment details will be sent to the parent and approved tutor.";
-  form.action = approveUrl;
+    `You are approving ${tutorName} (${workload} assigned student${workload === 1 ? "" : "s"}) ` +
+    `for a ${subjectName} teaching assessment with ${childName} (Ref: ${refCode}). ` +
+    "The student's position stays open until you pick a final tutor in Tutor Selection.";
+  form.action = button.dataset.approveUrl;
 
   modal.style.display = "flex";
   document.getElementById("assessmentDate").focus();
@@ -483,15 +635,53 @@ function closeApproveModal() {
   document.getElementById("approveModal").style.display = "none";
 }
 
-document.getElementById("approveModal").addEventListener("click", function(event) {
-  if (event.target === this) {
-    closeApproveModal();
-  }
-});
+function openRejectModal(button) {
+  const modal = document.getElementById("rejectModal");
+  const form = document.getElementById("rejectForm");
+  const preset = document.getElementById("reasonPreset");
+  const custom = document.getElementById("reasonCustom");
 
+  preset.value = "";
+  custom.value = "";
+  toggleCustomReason();
+
+  document.getElementById("rejectSummary").textContent =
+    `Rejecting ${button.dataset.tutor} for ${button.dataset.subject} ` +
+    `(${button.dataset.appRef} / Ref: ${button.dataset.ref}). ` +
+    "All job details and the selected reason below will be included in the email.";
+  form.action = button.dataset.rejectUrl;
+
+  modal.style.display = "flex";
+  preset.focus();
+}
+
+function closeRejectModal() {
+  document.getElementById("rejectModal").style.display = "none";
+}
+
+function toggleCustomReason() {
+  const preset = document.getElementById("reasonPreset").value;
+  const custom = document.getElementById("reasonCustom");
+  const label = document.getElementById("reasonCustomLabel");
+  if (preset === "other") {
+    custom.required = true;
+    label.textContent = "Please specify the reason *";
+  } else {
+    custom.required = false;
+    label.textContent = 'Additional note (optional unless "Other" is selected)';
+  }
+}
+
+document.getElementById("approveModal").addEventListener("click", function(event) {
+  if (event.target === this) closeApproveModal();
+});
+document.getElementById("rejectModal").addEventListener("click", function(event) {
+  if (event.target === this) closeRejectModal();
+});
 document.addEventListener("keydown", function(event) {
   if (event.key === "Escape") {
     closeApproveModal();
+    closeRejectModal();
   }
 });
 </script>

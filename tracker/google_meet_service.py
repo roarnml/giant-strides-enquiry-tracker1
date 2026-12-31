@@ -3,14 +3,16 @@ import logging
 import time
 import uuid
 from datetime import timedelta
+from urllib.parse import urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from google.auth.transport.requests import AuthorizedSession
 from googleapiclient.errors import HttpError
 
-from .google_calendar_auth import get_google_calendar_service
+from .google_calendar_auth import get_google_calendar_service, load_google_credentials
 from .models import Enquiry, StudentMeeting
 
 
@@ -236,6 +238,79 @@ def _wait_for_meet_url(service, event_id):
     )
 
 
+def _extract_meeting_code(meet_url):
+    """Extract the Meet code (e.g. abc-defg-hij) from a Meet URL."""
+    if not meet_url:
+        return ""
+    parsed = urlparse(meet_url)
+    code = parsed.path.strip("/").split("/")[0]
+    return code
+
+
+def set_meeting_open_access(meet_url, credentials=None):
+    """
+    Configure a Google Meet space to accessType="OPEN" so founders,
+    auditors, tutors, and parents can join without knocking.
+
+    Uses the Meet REST API v2 two-step flow:
+      1. GET /v2/spaces/{meetingCode} to resolve canonical spaces/{id}
+      2. PATCH /v2/spaces/{id}?updateMask=config.accessType
+    """
+    meeting_code = _extract_meeting_code(meet_url)
+    if not meeting_code:
+        logger.warning("Cannot open Google Meet access: missing meeting code for %s", meet_url)
+        return False
+
+    try:
+        creds = credentials or load_google_credentials()
+        session = AuthorizedSession(creds)
+
+        get_response = session.get(
+            f"https://meet.googleapis.com/v2/spaces/{meeting_code}",
+            timeout=15,
+        )
+        if not get_response.ok:
+            logger.warning(
+                "Google Meet space lookup failed for %s (HTTP %s): %s",
+                meeting_code,
+                get_response.status_code,
+                get_response.text[:300],
+            )
+            return False
+
+        space = get_response.json()
+        space_name = space.get("name")
+        if not space_name:
+            logger.warning("Google Meet space lookup returned no name for %s", meeting_code)
+            return False
+
+        current_access = (space.get("config") or {}).get("accessType")
+        if current_access == "OPEN":
+            return True
+
+        patch_response = session.patch(
+            f"https://meet.googleapis.com/v2/{space_name}",
+            params={"updateMask": "config.accessType"},
+            json={"config": {"accessType": "OPEN"}},
+            timeout=15,
+        )
+        if not patch_response.ok:
+            logger.warning(
+                "Google Meet accessType=OPEN patch failed for %s (HTTP %s): %s",
+                space_name,
+                patch_response.status_code,
+                patch_response.text[:300],
+            )
+            return False
+
+        logger.info("Set Google Meet space %s (%s) accessType to OPEN.", space_name, meeting_code)
+        return True
+
+    except Exception:
+        logger.exception("Unexpected error setting Google Meet accessType=OPEN for %s", meeting_code)
+        return False
+
+
 def get_or_create_student_meeting(enquiry):
     """
     Return the one Google Meet meeting associated with an Enquiry.
@@ -267,10 +342,13 @@ def get_or_create_student_meeting(enquiry):
     meeting = _get_or_create_meeting(enquiry)
 
     # A ready meeting must never generate another conference.
+    # Best-effort ensure existing meetings also have OPEN access.
     if meeting.status == "ready" and meeting.meet_url:
+        set_meeting_open_access(meeting.meet_url)
         return meeting
 
     try:
+        credentials = load_google_credentials()
         service = get_google_calendar_service()
 
         event = _get_or_create_calendar_event(
@@ -292,6 +370,8 @@ def get_or_create_student_meeting(enquiry):
                 service=service,
                 event_id=meeting.google_calendar_event_id,
             )
+
+        set_meeting_open_access(meet_url, credentials=credentials)
 
         meeting.meet_url = meet_url
         meeting.status = "ready"

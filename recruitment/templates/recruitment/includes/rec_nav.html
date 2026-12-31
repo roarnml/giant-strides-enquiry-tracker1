@@ -16,12 +16,24 @@
 
     <a
         href="{% url 'recruitment:ads_responded' %}"
-        class="gs-nav-pill {% if request.resolver_match.url_name == 'ads_responded' or request.resolver_match.url_name == 'approve_tutor' %}active{% endif %}"
-        {% if request.resolver_match.url_name == 'ads_responded' or request.resolver_match.url_name == 'approve_tutor' %}aria-current="page"{% endif %}
+        class="gs-nav-pill {% if request.resolver_match.url_name == 'ads_responded' or request.resolver_match.url_name == 'approve_tutor' or request.resolver_match.url_name == 'reject_tutor' %}active{% endif %}"
+        {% if request.resolver_match.url_name == 'ads_responded' or request.resolver_match.url_name == 'approve_tutor' or request.resolver_match.url_name == 'reject_tutor' %}aria-current="page"{% endif %}
     >
         <span class="gs-nav-label">Tutor Responses</span>
         <span class="gs-badge gs-badge-amber">
             {{ pending_approvals_count|default:0 }}
+        </span>
+    </a>
+
+    <a
+        href="{% url 'recruitment:tutor_selection' %}"
+        class="gs-nav-pill {% if request.resolver_match.url_name == 'tutor_selection' or request.resolver_match.url_name == 'select_tutor' %}active{% endif %}"
+        {% if request.resolver_match.url_name == 'tutor_selection' or request.resolver_match.url_name == 'select_tutor' %}aria-current="page"{% endif %}
+    >
+        <span class="gs-nav-icon">✅</span>
+        <span class="gs-nav-label">Tutor Selection</span>
+        <span class="gs-badge gs-badge-blue">
+            {{ tutor_selection_count|default:0 }}
         </span>
     </a>
 
